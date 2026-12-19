@@ -33,6 +33,9 @@ test("docs do not repeat outdated claims", () => {
     /bash` 4\+/,
     /include upgrade URL/i,
     /settings\/subscription/,
+    // A local model sends nothing to a provider.
+    /under your model provider's data terms/i,
+    /does send what it reads to its model provider/i,
   ];
   for (const file of DOCS) {
     const text = read(file);
@@ -61,7 +64,7 @@ test("README install commands name skills and a plugin that exist", () => {
   assert.ok(readme.includes(`/plugin install ${plugin}`), plugin);
 });
 
-test("Expo bare is detected, and the scan skill stops before using a scan", () => {
+test("Expo bare projects are detected", () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "asr-docs-"));
   try {
     fs.writeFileSync(path.join(project, "app.json"), '{"expo":{"ios":{}}}');
@@ -73,8 +76,37 @@ test("Expo bare is detected, and the scan skill stops before using a scan", () =
     fs.rmSync(project, { recursive: true, force: true });
   }
 
+});
+
+test("scan skill confirms Expo bare support before using a scan", () => {
   const skill = read(SCAN);
-  const stop = skill.indexOf("`expo_bare` or `unknown`, stop");
+  const start = skill.indexOf("/api/scans/start");
+  const probe = skill.match(/^ *curl [^\n]*framework=expo_bare[^\n]*$/m);
+  assert.ok(probe, "no support probe");
+  assert.ok(probe.index < start, "probe comes too late");
+  assert.match(probe[0], /\/api\/scan\/checks\?/);
+  assert.match(probe[0], /scanToken=support-probe/);
+  assert.match(probe[0], /%\{http_code\}/);
+  assert.doesNotMatch(probe[0], /Authorization|ASR_API_KEY/);
+
+  const gate = skill.slice(probe.index, start);
+  assert.match(gate, /HTTP 401\*\*[^\n]*Invalid scan token[^\n]*Continue/);
+  assert.match(gate, /HTTP 400\*\*[^\n]*Stop/);
+  assert.match(gate, /Anything else\*\*[^\n]*Stop/);
+});
+
+test("scan skill still stops on unknown projects before using a scan", () => {
+  const skill = read(SCAN);
+  const stop = skill.indexOf("`framework` is `unknown`, stop");
   assert.ok(stop > -1, "no stop instruction");
   assert.ok(stop < skill.indexOf("/api/scans/start"), "stop comes too late");
+});
+
+test("docs do not promise or refuse Expo bare support outright", () => {
+  for (const file of ["README.md", SCAN]) {
+    const text = read(file);
+    assert.doesNotMatch(text, /does \*\*not\*\* yet support Expo/, file);
+    assert.doesNotMatch(text, /Expo bare \(or prebuild\), Flutter/, file);
+    assert.doesNotMatch(text, /`expo_bare` or `unknown`/, file);
+  }
 });

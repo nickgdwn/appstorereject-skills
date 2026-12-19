@@ -12,8 +12,8 @@ Scan the developer's codebase for common App Store and Google Play rejection tri
 
 - **Key:** scanning needs an API key from a free account (https://appstorereject.com/settings/api-keys). Reading rejection guides does not.
 - **Allowance:** a free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month. A scan counts as soon as it starts, even if it is never finished.
-- **Supported:** native iOS, native Android, Expo managed workflow, and React Native CLI. Expo bare (or prebuild), Flutter, and other frameworks are not supported.
-- **What runs where:** the helper scripts run on the developer's machine. You run the checks and read their code, under your model provider's data terms. Source files are not uploaded to App Store Reject. It receives the bundle ID, platform, framework, scan type, and, for each finding, the guideline code, confidence, check ID, and a short summary.
+- **Supported:** native iOS, native Android, Expo managed workflow, and React Native CLI. Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild) can be scanned only if the API accepts `expo_bare`, which step 1a checks before a scan is used. Flutter and other frameworks are not supported.
+- **What runs where:** the helper scripts run on the developer's machine. You run the checks and read their code. If you are a hosted model, what you read goes to your model provider under its data terms. Source files are not uploaded to App Store Reject. It receives the bundle ID, platform, framework, scan type, and, for each finding, the guideline code, confidence, check ID, and a short summary.
 - **Limits:** only the defined checks are covered, and false positives and misses are possible. A clean scan does not mean the app will be approved.
 
 ## Scan Lifecycle
@@ -60,9 +60,25 @@ Read the JSON output. Confirm with the developer:
 - Ask: "Is this your first submission or an update?"
 - If both iOS and Android detected, ask: "Scan iOS, Android, or both?" Each platform is a separate scan and uses one from the allowance.
 
-If `framework` is `expo_bare` or `unknown`, stop here and do not start a scan. Tell the developer the scanner does not support this project type yet, and that rejection lookups still work. Starting anyway would use a scan and then fail when loading checks.
+If `framework` is `unknown`, stop here and do not start a scan. Tell the developer the scanner does not support this project type, and that rejection lookups still work.
 
-Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly. If the developer says the framework is wrong, or it is really an Expo bare project, do not start a scan.
+If `bundleId` is `null`, ask the developer for it. Do not guess: each new bundle ID uses one of their app slots.
+
+Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly. If the developer says it is an Expo project with an `ios/` or `android/` folder, set `framework` to `expo_bare` and run step 1a. If the detected framework is wrong in any other way, do not start a scan.
+
+### 1a. Check Expo Bare Support
+
+Run this only when `framework` is `expo_bare`. An API version that does not support `expo_bare` rejects it when loading checks (step 5), after the scan has already been counted, so ask first. This request sends no API key and starts no scan. The scan token is a deliberate placeholder:
+
+```bash
+curl -sw "\nHTTP %{http_code}\n" "https://api.appstorereject.com/api/scan/checks?sections=privacy&framework=expo_bare&platform=<ios|android>&scanToken=support-probe"
+```
+
+- **HTTP 401** with `"error":"Invalid scan token"` → the API accepts `expo_bare`. Continue to step 2, and use `expo_bare` for the rest of the scan. This 401 does not mean anything is wrong with the developer's API key.
+- **HTTP 400** with `framework must be one of: ...` → not supported yet. Stop and do not start a scan. Tell the developer no scan was used, and that rejection lookups still work.
+- **Anything else** (rate limit, server or network error, any other response) → support is unknown. Stop and do not start a scan. The developer can try again later.
+
+Never send a different `framework` value to get past this check.
 
 ### 2. Auth Gate
 
@@ -77,7 +93,7 @@ curl -s -X POST -H "Authorization: Bearer $ASR_API_KEY" -H "Content-Type: applic
 
 **Create the scoped tmp directory** for this scan: `mkdir -p /tmp/asr-${scanToken}/`. All subsequent steps write under this directory.
 
-- **403:** The app or scan limit is reached. Show `error` (`app_limit_reached` or `scan_limit_reached`), `limit`, and `used`, then stop. Do not show `upgradeUrl`: that page does not exist.
+- **403:** The app or scan limit is reached. Show `error` (`app_limit_reached` or `scan_limit_reached`), `limit`, and `used`, plus `message`, `resetsAt`, and `helpUrl` when the response has them, then stop. Never show `upgradeUrl`: that page does not exist.
 - **401:** The API key is missing, wrong, or revoked. Point the developer to https://appstorereject.com/settings/api-keys.
 - **429:** Rate limited. Wait a minute and retry.
 

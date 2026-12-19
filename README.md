@@ -2,11 +2,11 @@
 
 Official [Agent Skills](https://agentskills.io) for resolving and preventing App Store and Google Play rejections.
 
-Agent Skills are instruction files and helper scripts that your AI coding agent reads and follows. They are not a standalone command-line program: you install them, then ask your agent to scan or resolve. They work with Claude Code, Cursor, GitHub Copilot, Codex, Gemini CLI, and other agents that the [skills installer](https://github.com/vercel-labs/skills) supports.
+Agent Skills are instruction files and helper scripts that your AI coding agent reads and follows. They are not a standalone command-line program: you install them, then ask your agent to scan or resolve. They are written for agents that can read files and run shell commands. The [skills installer](https://github.com/vercel-labs/skills) can install them for Claude Code, Cursor, GitHub Copilot, Codex, Gemini CLI, and other agents it supports.
 
 ## Installation
 
-Run these in your app's project folder. The `npx skills` installer needs Node.js 22.20 or newer.
+Run these in your app's project folder. The `npx skills` installer declares that it requires Node.js 22.20 or newer.
 
 ```bash
 # See what the repository offers without installing anything
@@ -77,19 +77,21 @@ The scanner supports:
 - Native Android (Kotlin or Java, Gradle projects)
 - Expo managed workflow (an `app.json` with an `expo` key, and no `ios/` or `android/` folder)
 - React Native CLI
+- Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild), **only when the API accepts them**. The scanner checks this before starting, and stops without using a scan if it does not.
 
-It does **not** yet support Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild), Flutter, or other frameworks. Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly, so confirm the platform the scanner reports. Rejection lookups work for any project.
+It does **not** support Flutter or other frameworks. Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly, so confirm the platform the scanner reports. Rejection lookups work for any project.
 
 ## What runs where
 
 **On your machine:** the helper scripts detect your project type, decide which check sections apply, format the report, and save your App Review notes answers.
 
-**In your AI agent:** your agent runs the checks, reads your code, proposes fixes, and drafts appeal letters. The skills do not upload your source files to App Store Reject, but your agent does send what it reads to its model provider, under that provider's data terms.
+**In your AI agent:** your agent runs the checks, reads your code, proposes fixes, and drafts appeal letters. The skills do not upload your source files to App Store Reject. If your agent uses a hosted model, what it reads is sent to that model's provider under the provider's data terms. A model that runs on your own machine may keep it there; check your agent's settings.
 
 **Sent to App Store Reject:**
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
+- For Expo projects with an `ios/` or `android/` folder: a support check naming the platform and framework, sent without your key before a scan starts
 - Your API key, if one is set, with authenticated requests and rejection-detail lookups
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
 - For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
@@ -109,7 +111,8 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 
 ## Requirements
 
-- Node.js 22.20 or newer (for the installer)
+- Node.js. The scanner's helper scripts run with `node`, however you install the skills; no minimum version has been tested for them
+- Node.js 22.20 or newer for the `npx skills` installer (the requirement declared by `skills` 1.11.0)
 - macOS, Linux, or WSL, with `bash`, `curl`, `find`, and `grep`
 
 ## Limitations

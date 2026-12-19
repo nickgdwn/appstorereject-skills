@@ -24,7 +24,7 @@ If one of those is requested and there is no `ASR_API_KEY` environment variable 
 
 A free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month.
 
-The skills do not upload source files to App Store Reject. You (the agent) read the developer's code, under your model provider's data terms.
+The skills do not upload source files to App Store Reject. You (the agent) read the developer's code. If you are a hosted model, what you read goes to your model provider under its data terms.
 
 ## API Access
 

@@ -18,7 +18,7 @@ Looking up rejections needs no key. Only reporting the outcome (Step 6) requires
 
 If neither source has a key, carry on without one: leave out the `Authorization` header in Step 2, and skip Step 6.
 
-The skills do not upload source files to App Store Reject. You (the agent) read the developer's code, under your model provider's data terms.
+The skills do not upload source files to App Store Reject. You (the agent) read the developer's code. If you are a hosted model, what you read goes to your model provider under its data terms.
 
 ## Step 1: Identify the Rejection
 
