@@ -1,0 +1,127 @@
+"use strict";
+
+// Keeps the user-facing docs honest. Run with: node --test tests/docs.test.js
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+
+const SCAN = "skills/appstorereject-scan/SKILL.md";
+const DOCS = [
+  "README.md",
+  "skills/appstorereject/SKILL.md",
+  SCAN,
+  "skills/appstorereject-resolve/SKILL.md",
+  "skills/appstorereject/scripts/asr-api.sh",
+  "skills/appstorereject-scan/scripts/templates/README.md.tpl",
+];
+
+test("docs do not repeat outdated claims", () => {
+  const outdated = [
+    /1 app, 1 scan/i,
+    /never leaves? your machine/i,
+    /no code leaves the machine/i,
+    /summary only/i,
+    /scan summaries/i,
+    /full resolution (details|steps)[^.]*(require|set up)/i,
+    /auth: full details/i,
+    /bash` 4\+/,
+    /include upgrade URL/i,
+    /settings\/subscription/,
+    // A local model sends nothing to a provider.
+    /under your model provider's data terms/i,
+    /does send what it reads to its model provider/i,
+  ];
+  for (const file of DOCS) {
+    const text = read(file);
+    for (const claim of outdated) {
+      assert.doesNotMatch(text, claim, `${file} still matches ${claim}`);
+    }
+  }
+});
+
+test("README and scan skill state the free allowance", () => {
+  for (const file of ["README.md", SCAN]) {
+    assert.match(read(file), /3 apps/, file);
+    assert.match(read(file), /12 scans per calendar month/, file);
+  }
+});
+
+test("README install commands name skills and a plugin that exist", () => {
+  const readme = read("README.md");
+  const named = [...readme.matchAll(/--skill ([a-z-]+)/g)].map((m) => m[1]);
+  assert.ok(named.length > 0);
+  for (const name of named) {
+    assert.ok(fs.existsSync(path.join(ROOT, "skills", name, "SKILL.md")), name);
+  }
+  const market = JSON.parse(read(".claude-plugin/marketplace.json"));
+  const plugin = `${market.plugins[0].name}@${market.name}`;
+  assert.ok(readme.includes(`/plugin install ${plugin}`), plugin);
+});
+
+// Runs a scanner helper script and returns its parsed JSON output.
+function runHelper(name, args) {
+  const script = path.join(ROOT, "skills/appstorereject-scan/scripts", name);
+  return JSON.parse(execFileSync(process.execPath, [script, ...args]));
+}
+
+test("helpers carry an Expo bare project from detection to the report", () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "asr-docs-"));
+  try {
+    const expo = { ios: { bundleIdentifier: "com.example.bare" } };
+    fs.writeFileSync(path.join(project, "app.json"), JSON.stringify({ expo }));
+    fs.mkdirSync(path.join(project, "ios"));
+    const detected = runHelper("detect-platform.js", [project]);
+    assert.equal(detected.framework, "expo_bare");
+    assert.equal(detected.bundleId, "com.example.bare");
+    assert.deepEqual(detected.platforms, ["ios"]);
+
+    const findings = path.join(project, "findings.json");
+    fs.writeFileSync(findings, "[]");
+    const report = runHelper("format-report.js", [
+      "--findings-file", findings,
+      "--framework", detected.framework,
+    ]);
+    assert.equal(report.analyticsPayload.framework, "react-native");
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("scan skill runs Expo bare through the normal flow", () => {
+  const skill = read(SCAN);
+  const checks = skill.match(/^ *curl [^\n]*\/api\/scan\/checks[^\n]*$/gm);
+  assert.equal(checks.length, 1, "expected one checks request");
+  assert.match(checks[0], /framework=<detected>/);
+  assert.match(checks[0], /scanToken=<token>/);
+  assert.ok(skill.indexOf(checks[0]) > skill.indexOf("/api/scans/start"));
+  assert.doesNotMatch(skill, /support-probe|Invalid scan token|framework must be one of/);
+});
+
+test("scan skill still stops on unknown projects before using a scan", () => {
+  const skill = read(SCAN);
+  const stop = skill.indexOf("`framework` is `unknown`, stop");
+  assert.ok(stop > -1, "no stop instruction");
+  assert.ok(stop < skill.indexOf("/api/scans/start"), "stop comes too late");
+});
+
+test("docs list Expo bare as supported and describe no separate check", () => {
+  for (const file of ["README.md", SCAN]) {
+    const text = read(file);
+    assert.match(text, /`ios\/` or `android\/` folder \(bare workflow or prebuild\)/, file);
+    assert.match(text, /Flutter/, file);
+    assert.doesNotMatch(text, /support check|API accepts/i, file);
+  }
+});
+
+test("release guidance ships the skill only after the app backend", () => {
+  const guide = read("RELEASING.md");
+  assert.match(guide, /expo_bare/);
+  assert.match(guide, /deploy the app backend[\s\S]*merge[^\n]*`main`/i);
+  assert.match(read("README.md"), /\]\(RELEASING\.md\)/);
+});
