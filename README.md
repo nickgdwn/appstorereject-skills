@@ -64,11 +64,13 @@ Sign in and create a key at [appstorereject.com/settings/api-keys](https://appst
 node <skill folder>/scripts/asr-client.js setup
 ```
 
-Your agent tells you the exact path when a key is needed. `setup` asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you. It refuses to run without a terminal, so an agent cannot run it for you. To remove the saved key, run the same helper with `forget`.
+Your agent tells you the exact path when a key is needed. `setup` asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you. Run it yourself: it refuses to run without a terminal. To remove the saved key, run the same helper with `forget`.
 
 You can instead set `ASR_API_KEY` in the environment that starts your agent; it wins over the file.
 
-**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. It reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. The key never appears in your agent's commands, its context, or the helper's output, and the skills tell the agent never to ask for it, read it, or print it. Calls that use the key (starting a scan, sending scan results, reporting an outcome) are previewed first, and your agent asks you before sending each one. Never paste a key into a chat with your agent.
+**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. The helper reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. In the normal flow, the key stays out of command arguments and your agent's context, and the skills tell the agent never to ask for it, read it, or print it. For calls that use the key (starting a scan, sending scan results, reporting an outcome), the skills tell your agent to show you a preview and ask before sending. The helper does not send one without the confirmation code from its preview.
+
+The helper is not a security boundary. An agent that can run commands or read files as you could still read the key. The confirmation code ties a send to what was previewed, but it cannot prove that you approved it. Never paste a key into a chat with your agent.
 
 Create, list, and revoke keys on the website. The skills do not manage keys.
 
@@ -113,7 +115,7 @@ It does **not** support Flutter or other frameworks. Projects configured only th
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
-- Your API key, only with a scan start, scan results, or an outcome report, after you agree to each. Lookups never send it.
+- Your API key, only with a scan start, scan results, or an outcome report. The skills tell your agent to ask you before each one. Lookups never send it.
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
 - For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
 - When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.

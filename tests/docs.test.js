@@ -48,6 +48,18 @@ test("docs do not repeat outdated claims", () => {
   }
 });
 
+test("README does not present the helper as a security boundary", () => {
+  const readme = read("README.md");
+  assert.doesNotMatch(readme, /key never appears/i);
+  assert.doesNotMatch(readme, /an agent cannot/i);
+  assert.doesNotMatch(readme, /after you agree/i);
+  assert.match(readme, /the helper reads the key itself/i);
+  assert.match(readme, /In the normal flow, the key stays out of command arguments and your agent's context/);
+  assert.match(readme, /not a security boundary/);
+  assert.match(readme, /could still read the key/);
+  assert.match(readme, /cannot prove that you approved/);
+});
+
 test("README and scan skill state the free allowance", () => {
   for (const file of ["README.md", SCAN]) {
     assert.match(read(file), /3 apps/, file);
