@@ -6,7 +6,15 @@ version: 0.3.0
 
 # Pre-Submission Scan
 
-Scan the developer's codebase for common App Store and Google Play rejection triggers. All analysis happens locally — no code leaves the machine. Check definitions are served by the API for up-to-date coverage.
+Scan the developer's codebase for common App Store and Google Play rejection triggers. Check definitions are downloaded from the API for up-to-date coverage.
+
+## Before You Start
+
+- **Key:** scanning needs an API key from a free account (https://appstorereject.com/settings/api-keys). Reading rejection guides does not.
+- **Allowance:** a free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month. A scan counts as soon as it starts, even if it is never finished.
+- **Supported:** native iOS, native Android, Expo managed workflow, and React Native CLI. Expo bare (or prebuild), Flutter, and other frameworks are not supported.
+- **What runs where:** the helper scripts run on the developer's machine. You run the checks and read their code, under your model provider's data terms. Source files are not uploaded to App Store Reject. It receives the bundle ID, platform, framework, scan type, and, for each finding, the guideline code, confidence, check ID, and a short summary.
+- **Limits:** only the defined checks are covered, and false positives and misses are possible. A clean scan does not mean the app will be approved.
 
 ## Scan Lifecycle
 
@@ -39,7 +47,7 @@ Before any authenticated API call, resolve the API key. Check in this order:
 
 **Store the resolved key in your working memory.** You will use it directly in curl commands throughout this scan. In every authenticated curl command below, replace `$ASR_API_KEY` with the actual key value — do NOT rely on the shell env var, because each Bash call runs in a separate shell context and exports do not persist.
 
-If neither source has a key, tell the developer to set up an API key (see hub skill for setup instructions).
+If neither source has a key, stop and tell the developer to create one at https://appstorereject.com/settings/api-keys, then run `export ASR_API_KEY=asr_your_key_here` in the shell that starts their agent.
 
 ### 1. Detect Platform & Framework
 
@@ -50,11 +58,15 @@ node {baseDir}/scripts/detect-platform.js ./
 Read the JSON output. Confirm with the developer:
 - "Detected **{framework}** targeting **{platforms}**. Bundle ID: `{bundleId}`. Is this correct?"
 - Ask: "Is this your first submission or an update?"
-- If both iOS and Android detected, ask: "Scan iOS, Android, or both?"
+- If both iOS and Android detected, ask: "Scan iOS, Android, or both?" Each platform is a separate scan and uses one from the allowance.
+
+If `framework` is `expo_bare` or `unknown`, stop here and do not start a scan. Tell the developer the scanner does not support this project type yet, and that rejection lookups still work. Starting anyway would use a scan and then fail when loading checks.
+
+Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly. If the developer says the framework is wrong, or it is really an Expo bare project, do not start a scan.
 
 ### 2. Auth Gate
 
-Start the scan session:
+Tell the developer this uses one of their monthly scans, then start the scan session:
 ```bash
 curl -s -X POST -H "Authorization: Bearer $ASR_API_KEY" -H "Content-Type: application/json" -d '{"bundleId":"<bundleId>","scanType":"<first_submission|update>","platform":"<ios|android>"}' "https://api.appstorereject.com/api/scans/start"
 ```
@@ -65,8 +77,11 @@ curl -s -X POST -H "Authorization: Bearer $ASR_API_KEY" -H "Content-Type: applic
 
 **Create the scoped tmp directory** for this scan: `mkdir -p /tmp/asr-${scanToken}/`. All subsequent steps write under this directory.
 
-- **403:** Show error to developer (scan/app limit reached). Include upgrade URL.
-- **401:** API key not set. Tell developer to run setup (see hub skill).
+- **403:** The app or scan limit is reached. Show `error` (`app_limit_reached` or `scan_limit_reached`), `limit`, and `used`, then stop. Do not show `upgradeUrl`: that page does not exist.
+- **401:** The API key is missing, wrong, or revoked. Point the developer to https://appstorereject.com/settings/api-keys.
+- **429:** Rate limited. Wait a minute and retry.
+
+The `scanToken` expires 1 hour after this call, so finish loading checks and reporting within that time.
 
 ### 3. Load Graph
 
@@ -183,7 +198,7 @@ Otherwise:
 
    **Item order:**
    1. **App purpose** (`appPurpose`) — ask first because everything depends on it.
-   2. **Test credentials** (`testCredentials`) — "How does a reviewer log in to test this? (paste credentials, or 'no login required')". If auth was detected and they answer "no login," confirm once.
+   2. **Test credentials** (`testCredentials`) — "How does a reviewer log in to test this? (paste credentials for a throwaway test account, or 'no login required'). They are saved in plain text in `.appstorereject/memory.md` and pass through your AI agent, but are not sent to App Store Reject." If auth was detected and they answer "no login," confirm once.
    3. **External services** (`externalServices`) — show detected SDKs (from the compressed Step 0 summary) and ask "Anything to add or remove?"
    4. **Regional differences** (`regional`) — yes/no. If no → "consistent globally." If yes → free text.
    5. **Regulated industry** (`regulated`) — yes/no. If no → mark `na`. If yes → "What credentials/documentation do you have?"
@@ -215,6 +230,8 @@ Otherwise:
    - File pointer: "Saved to `./.appstorereject/memory.md` — next scan will skip questions you've already confirmed."
 
 ### 11. Report Analytics
+
+Tell the developer what is sent: bundle ID, platform, framework, and each finding's guideline code, confidence, check ID, and short summary. Never put credentials, personal data, or source code in a summary.
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $ASR_API_KEY" -H "Content-Type: application/json" -d '<analyticsPayload from format-report output>' "https://api.appstorereject.com/api/scans/complete"

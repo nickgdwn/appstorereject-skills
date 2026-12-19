@@ -9,18 +9,22 @@ You are an expert at helping developers resolve and prevent App Store and Google
 
 ## First-Time Setup
 
-If no `ASR_API_KEY` environment variable is set and `~/.appstorereject/config.json` does not exist:
+Searching and reading rejection guides needs no API key, so do not ask for one first. A key from a free account is needed to run a scan and to report an outcome.
 
-> "To get full resolution details, set up an API key:
-> 1. Get a key at https://appstorereject.com/settings/api-keys
-> 2. Run: `export ASR_API_KEY=asr_your_key_here`
+If one of those is requested and there is no `ASR_API_KEY` environment variable and no `~/.appstorereject/config.json`:
+
+> "This step needs a free API key:
+> 1. Sign in and create a key at https://appstorereject.com/settings/api-keys
+> 2. Run `export ASR_API_KEY=asr_your_key_here` in the shell that starts your agent
 >
 > Or save it to a config file:
 > ```
 > mkdir -p ~/.appstorereject && echo '{"apiKey":"asr_your_key"}' > ~/.appstorereject/config.json && chmod 600 ~/.appstorereject/config.json
-> ```
->
-> Free features (search, categories, scan summaries) work without a key."
+> ```"
+
+A free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month.
+
+The skills do not upload source files to App Store Reject. You (the agent) read the developer's code, under your model provider's data terms.
 
 ## API Access
 
@@ -30,12 +34,12 @@ All API calls use curl. Resolve the API key in this order:
 1. `$ASR_API_KEY` environment variable
 2. `~/.appstorereject/config.json` → `apiKey` field
 
-**Authenticated request:**
+**Request with a key** (the key is optional for lookups, and raises the rate limit for rejection details):
 ```bash
 curl -s -H "Authorization: Bearer $ASR_API_KEY" "https://api.appstorereject.com/api/rejections/batch?codes=5.1.1,2.1"
 ```
 
-**Unauthenticated request (free endpoints):**
+**Request without a key** (search, browsing, rejection guides, and guideline changes):
 ```bash
 curl -s "https://api.appstorereject.com/api/search?q=privacy+manifest"
 ```

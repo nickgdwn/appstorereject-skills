@@ -40,7 +40,7 @@ Endpoints:
        List rejections
 
   GET  /api/rejections/detail?slug=<slug>
-       Single rejection with solutions (auth: full details)
+       Single rejection with solutions (no key needed)
 
   GET  /api/rejections/batch?codes=<code1,code2,...>
        Batch fetch up to 10 rejections by guideline code (e.g., 5.1.1,2.1)
@@ -54,7 +54,8 @@ Endpoints:
        Recent guideline changes
 
   POST /api/scans/start
-       Start a scan (requires auth). Body: {"bundleId":"...","scanType":"first_submission|update"}
+       Start a scan (requires auth; counts toward the monthly allowance)
+       Body: {"bundleId":"...","scanType":"first_submission|update","platform":"ios|android"}
 
   POST /api/scans/complete
        Complete a scan with findings (requires auth)

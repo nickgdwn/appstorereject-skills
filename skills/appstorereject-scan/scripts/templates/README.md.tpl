@@ -15,7 +15,8 @@ This directory is managed by the [App Store Reject](https://appstorereject.com) 
 
 ## Safety
 
-- This entire directory is `.gitignore`'d by default — `memory.md` is never committed.
+- The skill adds this directory to `.gitignore`, so Git skips `memory.md` unless it is already tracked.
+- These answers are not sent to App Store Reject, but your AI agent reads them.
 - File permissions are `600` (owner read/write only).
 - If your project lives in a cloud-synced directory (iCloud Drive, Dropbox, OneDrive), credentials in `memory.md` will sync to that cloud. Move the project out of synced storage if that's a concern.
 

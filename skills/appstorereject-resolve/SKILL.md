@@ -9,14 +9,16 @@ Help the developer resolve a rejection they've received from Apple or Google.
 
 ## Step 0: Resolve API Key
 
-Before any authenticated API call, resolve the API key. Check in this order:
+Looking up rejections needs no key. Only reporting the outcome (Step 6) requires one. Check for a key in this order:
 
 1. Run `echo $ASR_API_KEY` — if non-empty, use that value
 2. If empty, read `~/.appstorereject/config.json` with the Read tool and extract the `apiKey` field value
 
 **Store the resolved key in your working memory.** You will use it directly in curl commands throughout this session. In every authenticated curl command below, replace `$ASR_API_KEY` with the actual key value — do NOT rely on the shell env var, because each Bash call runs in a separate shell context and exports do not persist.
 
-If neither source has a key, tell the developer to set up an API key (see hub skill for setup instructions).
+If neither source has a key, carry on without one: leave out the `Authorization` header in Step 2, and skip Step 6.
+
+The skills do not upload source files to App Store Reject. You (the agent) read the developer's code, under your model provider's data terms.
 
 ## Step 1: Identify the Rejection
 
@@ -28,6 +30,7 @@ Determine the guideline code:
   ```bash
   curl -s "https://api.appstorereject.com/api/search?q=<keywords>&limit=5"
   ```
+  Search covers Apple unless you add `&store=google`.
   Present the top matches and ask the developer to confirm which one.
 
 ## Step 2: Fetch Rejection Details
@@ -38,7 +41,7 @@ Determine the guideline code:
 curl -s -H "Authorization: Bearer $ASR_API_KEY" "https://api.appstorereject.com/api/rejections/batch?codes=<guideline_code>"
 ```
 
-Example: `?codes=5.1.1` or `?codes=4.3,2.1` (comma-separated, up to 10).
+Example: `?codes=5.1.1` or `?codes=4.3,2.1` (comma-separated, up to 10). Several guides can share a code, and a code lookup returns only one of them. If the result does not match the rejection's wording, search by that wording instead.
 
 The response includes a `slug` field for each result. **Save the slug to your working memory** — you will need it again in Step 6 to attribute analytics to the specific rejection.
 
@@ -50,17 +53,15 @@ curl -s -H "Authorization: Bearer $ASR_API_KEY" "https://api.appstorereject.com/
 
 **If you have a slug already** (e.g., from a prior search result), you can call the detail endpoint directly.
 
-**If authenticated:** You'll get full resolution steps, example rejection email, before/after examples, and community solutions.
-
-**If unauthenticated:** You'll get a summary only. Tell the developer: "For full resolution steps and community solutions, set up an API key: `export ASR_API_KEY=asr_...` (get one at appstorereject.com/settings/api-keys)"
+With or without a key, you get the full guide where it has these: resolution steps, an example rejection email, before/after examples, and community solutions.
 
 ## Step 3: Present Resolution Guide
 
 Show the developer:
 1. **Title and description** of the rejection
 2. **Difficulty level**
-3. **Resolution steps** in order (if authenticated)
-4. **Community solutions** ranked by effectiveness (if authenticated)
+3. **Resolution steps** in order
+4. **Community solutions** ranked by effectiveness
 
 ## Step 4: Plan Fix in Codebase Context
 
@@ -82,11 +83,11 @@ Generate an appeal letter using:
 - What the app actually does (from codebase context)
 - Apple/Google's public review guidelines language
 
-The appeal is generated locally by you (the AI agent) — no API call needed. Present the draft for the developer to review and edit before sending.
+You (the AI agent) write the appeal — no App Store Reject API call is needed. Present the draft for the developer to review and edit before sending.
 
 ## Step 6: Report Analytics
 
-After the developer resolves, appeals, or abandons:
+After the developer resolves, appeals, or abandons. This needs an API key, so skip it without one. Tell the developer what is sent: bundle ID, guideline code, guide identifier, platform, and outcome.
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $ASR_API_KEY" -H "Content-Type: application/json" -d '{"bundleId":"<detected>","guidelineCode":"<code>","rejectionSlug":"<slug_from_step_2>","action":"resolved|appealed|abandoned","platform":"ios|android"}' "https://api.appstorereject.com/api/rejections/report"
