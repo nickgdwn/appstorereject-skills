@@ -1,25 +1,25 @@
 # App Store Reject — Agent Skills
 
-Official [Agent Skills](https://agentskills.io) for resolving and preventing App Store and Google Play rejections.
+[Agent Skills](https://agentskills.io) from [App Store Reject](https://appstorereject.com) for preventing and resolving App Store and Google Play rejections of iOS and Android apps. App Store Reject is not affiliated with, endorsed by, or sponsored by Apple or Google.
 
 Agent Skills are instruction files and helper scripts that your AI coding agent reads and follows. They are not a standalone command-line program: you install them, then ask your agent to scan or resolve. They are written for agents that can read files and run shell commands. The [skills installer](https://github.com/vercel-labs/skills) can install them for Claude Code, Cursor, GitHub Copilot, Codex, Gemini CLI, and other agents it supports.
 
 ## Installation
 
-Run these in your app's project folder. The `npx skills` installer declares that it requires Node.js 22.20 or newer.
+Run these in your app's project folder. The `skills` installer declares that it requires Node.js 22.20 or newer.
 
 ```bash
 # See what the repository offers without installing anything
-npx skills add nickgdwn/appstorereject-skills --list
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --list
 
 # All three skills (recommended)
-npx skills add nickgdwn/appstorereject-skills
+npx skills@1.11.0 add nickgdwn/appstorereject-skills
 
 # Just the pre-submission scanner
-npx skills add nickgdwn/appstorereject-skills --skill appstorereject-scan
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --skill appstorereject-scan
 
 # Just the rejection resolver
-npx skills add nickgdwn/appstorereject-skills --skill appstorereject-resolve
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --skill appstorereject-resolve
 ```
 
 In Claude Code, you can instead install all three as one plugin. Run these one at a time:
@@ -28,6 +28,23 @@ In Claude Code, you can instead install all three as one plugin. Run these one a
 /plugin marketplace add nickgdwn/appstorereject-skills
 /plugin install appstorereject@appstorereject-skills
 ```
+
+### Updating
+
+For the Claude Code plugin, run these in your shell, then restart Claude Code:
+
+```bash
+claude plugin marketplace update appstorereject-skills
+claude plugin update appstorereject@appstorereject-skills
+```
+
+If you installed with the `skills` installer, run the same `add` command again. Start a new agent session afterwards.
+
+## Try asking
+
+- "Scan this app for App Store rejection risks before my first submission." (needs an API key)
+- "Apple rejected my app under Guideline 5.1.1. Plan a fix in this codebase."
+- "Search Google Play rejections about background location."
 
 ## Skills
 
@@ -103,6 +120,8 @@ It does **not** support Flutter or other frameworks. Projects configured only th
 
 App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account. See the [privacy policy](https://appstorereject.com/privacy).
 
+**Hosts contacted:** the skills call `api.appstorereject.com`. Key creation and the links the API returns are on `appstorereject.com`.
+
 **Downloaded from the API:** the list of checks. It is not in this repository, and it can change between scans. Read it, and the skills themselves, with the same care as anything else your agent follows.
 
 ### Local files
@@ -113,10 +132,24 @@ A reviewer test login is stored in that file in **plain text**. Use a throwaway 
 
 The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can include those answers. Its last step deletes the folder. If a scan stops early, delete it yourself.
 
+## Troubleshooting
+
+- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and set `ASR_API_KEY` in the shell that starts your agent.
+- **403 when scanning:** you have reached the app or monthly scan limit described under [Scan allowance](#scan-allowance).
+- **429:** you have hit a rate limit. Wait a minute and retry.
+- **Unsupported or wrong project type:** check [Supported projects](#supported-projects) and tell your agent the right platform before the scan starts.
+
+## Privacy, terms, and support
+
+- [Privacy policy](https://appstorereject.com/privacy)
+- [Terms of service](https://appstorereject.com/terms)
+- Questions and bugs: [GitHub issues](https://github.com/nickgdwn/appstorereject-skills/issues). Issues are public, so leave out API keys, test logins, and private code.
+- Private or security concerns: hello@goappsgo.co (App Store Reject is operated by Go Apps Go, LLC)
+
 ## Requirements
 
 - Node.js. The scanner's helper scripts run with `node`, however you install the skills; no minimum version has been tested for them
-- Node.js 22.20 or newer for the `npx skills` installer (the requirement declared by `skills` 1.11.0)
+- Node.js 22.20 or newer for the `skills` installer (the requirement declared by `skills` 1.11.0)
 - Node.js for the API helper in every skill. Without it, public lookups can fall back to `curl`, but scans and outcome reports do not run
 - macOS, Linux, or WSL, with `bash`, `find`, and `grep`
 

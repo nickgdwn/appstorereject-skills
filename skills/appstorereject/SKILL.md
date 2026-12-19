@@ -1,6 +1,6 @@
 ---
 name: appstorereject
-description: App Store and Google Play rejection help — search rejections, scan before submission, resolve rejections, generate appeal letters. Use for iOS/Android app review issues, guideline violations, or pre-submission checks.
+description: Search App Store and Google Play rejection guides and guideline changes, and route iOS or Android review questions to the pre-submission scan or rejection resolver skill. Searching needs no API key; scanning needs a key from a free account.
 ---
 
 # App Store Reject

@@ -1,20 +1,29 @@
 {
   "name": "appstorereject",
-  "version": "1.0.0",
-  "description": "Scan your app for App Store rejection risks before submission, and resolve rejections with guided fixes.",
+  "displayName": "App Store Reject",
+  "version": "1.0.1",
+  "description": "Check iOS and Android apps for App Store and Google Play rejection risks before submission, and work through a rejection with guides, fix plans, and appeal drafts.",
   "author": {
     "name": "nickgdwn"
   },
+  "homepage": "https://appstorereject.com",
   "repository": "https://github.com/nickgdwn/appstorereject-skills",
   "license": "MIT",
   "keywords": [
     "ios",
+    "android",
     "app-store",
+    "google-play",
     "apple",
     "rejection",
     "review",
     "compliance"
   ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/nickgdwn/appstorereject-skills#readme",
+  "supportUrl": "https://github.com/nickgdwn/appstorereject-skills/issues",
+  "privacyPolicyUrl": "https://appstorereject.com/privacy",
+  "termsOfServiceUrl": "https://appstorereject.com/terms",
   "skills": [
     "./skills/appstorereject",
     "./skills/appstorereject-scan",

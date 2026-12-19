@@ -130,3 +130,62 @@ test("release guidance ships the skill only after the app backend", () => {
   assert.match(guide, /deploy the app backend[\s\S]*merge[^\n]*`main`/i);
   assert.match(read("README.md"), /\]\(RELEASING\.md\)/);
 });
+
+const manifest = () => JSON.parse(read(".claude-plugin/plugin.json"));
+const PUBLISHED = ["appstorereject", "appstorereject-scan", "appstorereject-resolve"];
+
+function description(skill) {
+  const file = path.join(ROOT, "skills/appstorereject-scan/scripts/vendor/js-yaml.cjs");
+  const [, frontmatter] = read(`skills/${skill}/SKILL.md`).split(/^---$/m);
+  const data = require(file).load(frontmatter);
+  assert.equal(data.name, skill);
+  return data.description;
+}
+
+test("published skill and plugin descriptions cover both stores", () => {
+  const market = JSON.parse(read(".claude-plugin/marketplace.json"));
+  const texts = [
+    ...PUBLISHED.map((skill) => [skill, description(skill)]),
+    ["plugin.json", manifest().description],
+    ["marketplace entry", market.plugins[0].description],
+    ["marketplace", market.metadata.description],
+  ];
+  for (const [label, text] of texts) {
+    assert.ok(text.length <= 1024, `${label} is too long`);
+    assert.match(text, /App Store/, label);
+    assert.match(text, /Google Play/, label);
+  }
+});
+
+test("plugin and marketplace versions agree and moved past 1.0.0", () => {
+  const market = JSON.parse(read(".claude-plugin/marketplace.json"));
+  assert.match(manifest().version, /^\d+\.\d+\.\d+$/);
+  assert.notEqual(manifest().version, "1.0.0");
+  assert.equal(market.version, manifest().version);
+  assert.equal(market.plugins[0].version, manifest().version);
+});
+
+test("plugin ships a square directory icon and https listing links", () => {
+  const png = fs.readFileSync(path.join(ROOT, manifest().icon));
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  assert.equal(width, height);
+  assert.ok(width >= 512 && width <= 2048, `icon is ${width}px`);
+  assert.ok(png.length < 2 * 1024 * 1024);
+  for (const key of ["documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) {
+    assert.match(manifest()[key], /^https:\/\//, key);
+  }
+});
+
+test("install commands pin the package they run", () => {
+  for (const file of DOCS) {
+    assert.doesNotMatch(read(file), /npx (-y )?skills(?!@\d+\.\d+\.\d+)[ `]+(add|update)/, file);
+  }
+});
+
+test("every skill's API helper calls the documented host", () => {
+  for (const skill of PUBLISHED) {
+    const script = read(`skills/${skill}/scripts/asr-client.js`);
+    assert.match(script, /const API_HOST = "api\.appstorereject\.com";/, skill);
+  }
+});

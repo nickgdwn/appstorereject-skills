@@ -1,6 +1,6 @@
 ---
 name: appstorereject-resolve
-description: Resolve App Store or Google Play rejections. Look up rejection by guideline code, get resolution steps, plan fixes in your codebase, or generate an appeal letter.
+description: Resolve an App Store or Google Play rejection you have already received, for an iOS or Android app. Looks up guides by guideline code or wording, plans fixes in your codebase, or drafts an appeal letter for you to review and send. Lookups need no API key; reporting the outcome needs a free account key.
 ---
 
 # Resolve App Store Rejection
