@@ -14,6 +14,12 @@ const { execFileSync, spawnSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
 const HELPER = path.join(ROOT, "skills/appstorereject/scripts/asr-client.js");
 const client = require(HELPER);
+// Only the scan skill ships the inventory that scan-start's preflight checks.
+const scanClient = require(path.join(ROOT, "skills/appstorereject-scan/scripts/asr-client.js"));
+const CAPABILITIES = {
+  status: 200,
+  text: JSON.stringify({ version: 1, inventorySha256: scanClient.inventorySha256(scanClient.loadInventory()) }),
+};
 
 const DUMMY_KEY = "asr_" + "0123456789abcdef".repeat(4);
 const OTHER_KEY = "asr_" + "fedcba9876543210".repeat(2);
@@ -45,10 +51,10 @@ function fakeTransport(responses = []) {
   return fn;
 }
 
-async function runHelper(argv, { home = tmpHome(), env = {}, transport = fakeTransport(), stdin } = {}) {
+async function runHelper(argv, { home = tmpHome(), env = {}, transport = fakeTransport(), stdin, helper = client } = {}) {
   let stdout = "";
   let stderr = "";
-  const code = await client.run(argv, {
+  const code = await helper.run(argv, {
     env,
     home,
     stdin: stdin || { isTTY: false },
@@ -225,10 +231,14 @@ test("authenticated calls need a matching confirmation from the preview", async 
   const echo = `{"scanToken":"tok_1","note":"your key is ${DUMMY_KEY}"}`;
   const sent = await runHelper(["send", "scan-start", "--body-file", body, "--confirm", shown.confirm], {
     home,
-    transport: fakeTransport([{ status: 200, text: echo }]),
+    helper: scanClient,
+    transport: fakeTransport([CAPABILITIES, { status: 200, text: echo }]),
   });
   assert.equal(sent.code, 0);
-  const [req] = sent.transport.calls;
+  const [check, req] = sent.transport.calls;
+  assert.equal(check.method, "GET");
+  assert.equal(check.path, "/api/scans/capabilities");
+  assert.equal(check.headers.Authorization, undefined);
   assert.equal(req.method, "POST");
   assert.equal(req.path, "/api/scans/start");
   assert.equal(req.headers.Authorization, `Bearer ${DUMMY_KEY}`);
@@ -306,10 +316,10 @@ test("POSTs are never retried; GETs retry on 5xx", async () => {
   const body = writeBody(START_BODY);
   const { confirm } = JSON.parse((await runHelper(["preview", "scan-start", "--body-file", body], { home })).stdout);
   const post = await runHelper(["send", "scan-start", "--body-file", body, "--confirm", confirm], {
-    home, transport: fakeTransport([{ status: 503, text: "{}" }]),
+    home, helper: scanClient, transport: fakeTransport([CAPABILITIES, { status: 503, text: "{}" }]),
   });
   assert.equal(post.code, 3);
-  assert.equal(post.transport.calls.length, 1);
+  assert.deepEqual(post.transport.calls.map((c) => c.method), ["GET", "POST"], "the preflight, then one POST");
 
   const get = await runHelper(["get", "categories"], {
     transport: fakeTransport([{ status: 503, text: "{}" }, { status: 200, text: "{}" }]),

@@ -24,12 +24,19 @@
 //
 // Exit codes: 0 success (2xx), 2 usage or validation error, 3 non-2xx HTTP
 // response or a response that is not the expected shape, 4 network error,
-// 5 no usable key, 6 confirmation code mismatch.
+// 5 no usable key, 6 confirmation code mismatch, 7 the API does not use this
+// scan's questions (checked before a scan starts; nothing was sent).
 //
 // Authenticated calls never print what the server sent back as text: each
 // endpoint keeps only the fields it expects, checked against a fixed shape.
 // Nothing downloaded here tells an agent what to do. The scan's questions
 // ship in the scan skill (references/inventory.json), not from the API.
+//
+// Before send scan-start (which uses one of the developer's scans), the helper
+// asks GET /api/scans/capabilities, without the key or any other data, for the
+// SHA-256 of the API's question list, and compares it here with the bundled
+// one. On any mismatch, error, or unexpected reply it stops with one fixed
+// message: no key is sent and no scan is started.
 //
 // This file is copied, byte for byte, into each skill's scripts/ folder so a
 // skill installed on its own still has it. tests/credentials.test.js checks
@@ -54,7 +61,7 @@ const MAX_DEPTH = 32;
 const TIMEOUT_MS = 30000;
 const GET_RETRIES = 2;
 
-const EXIT = { ok: 0, usage: 2, http: 3, network: 4, nokey: 5, confirm: 6 };
+const EXIT = { ok: 0, usage: 2, http: 3, network: 4, nokey: 5, confirm: 6, unsupported: 7 };
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -238,6 +245,50 @@ function loadInventory(file = INVENTORY_FILE) {
   return validateInventory(data);
 }
 
+// The inventory's fingerprint: SHA-256 of JSON.stringify of the list, each
+// question with keys in the order id, question, platforms. The API computes
+// the same value from its own list (GET /api/scans/capabilities).
+function inventorySha256(inventory) {
+  const canonical = inventory.map((q) => ({ id: q.id, question: q.question, platforms: q.platforms }));
+  return crypto.createHash("sha256").update(JSON.stringify(canonical), "utf8").digest("hex");
+}
+
+const CAPABILITIES_PATH = "/api/scans/capabilities";
+const UNSUPPORTED_PROBLEM = "unsupported_service: App Store Reject's scan service does not use this skill's questions. " +
+  "No scan was started and none was used. Update the appstorereject skills, then try again.";
+
+// True only when the API answers 200 with exactly {version: 1,
+// inventorySha256: <the bundled inventory's hash>}. Sends no key, no body, and
+// no data about the project; never retries; never shows what came back.
+async function serviceMatchesInventory(io) {
+  let local;
+  try {
+    local = inventorySha256(loadInventory());
+  } catch {
+    return false;
+  }
+  let res;
+  try {
+    res = await io.transport({
+      method: "GET",
+      path: CAPABILITIES_PATH,
+      headers: { Accept: "application/json", "User-Agent": "appstorereject-skills" },
+    });
+  } catch {
+    return false;
+  }
+  if (!res || res.status !== 200 || typeof res.text !== "string" || res.text.length > 1024) return false;
+  let data;
+  try {
+    data = JSON.parse(res.text);
+    exactKeys(data, ["version", "inventorySha256"]);
+  } catch {
+    return false;
+  }
+  return data.version === 1 && typeof data.inventorySha256 === "string" &&
+    /^[0-9a-f]{64}$/.test(data.inventorySha256) && data.inventorySha256 === local;
+}
+
 function questionsFor(inventory, platform) {
   PLATFORM("platform", platform);
   return inventory.filter((q) => q.platforms.includes(platform));
@@ -344,7 +395,9 @@ function problemFor(status) {
 const AUTHENTICATED = {
   "scan-start": {
     path: "/api/scans/start",
-    describe: "Starts a scan. It uses one scan from the monthly allowance, and a new bundle ID uses one app slot.",
+    describe: "Starts a scan. It uses one scan from the monthly allowance, and a new bundle ID uses one app slot. " +
+      "First the helper checks, without your key, that App Store Reject uses this skill's questions; if not, nothing is sent.",
+    preflight: true,
     body: {
       bundleId: [true, pattern(RX.bundleId)],
       scanType: [true, oneOf("first_submission", "update")],
@@ -884,6 +937,10 @@ async function run(argv, io) {
         err("--confirm does not match this body. Run preview, show it to the developer, and ask again.");
         return EXIT.confirm;
       }
+      if (spec.preflight && !(await serviceMatchesInventory(io))) {
+        out({ ok: false, endpoint, problem: UNSUPPORTED_PROBLEM });
+        return EXIT.unsupported;
+      }
       const res = await request(io, { method: "POST", reqPath: spec.path, key: k.key, body });
       const ok = res.status >= 200 && res.status < 300;
       let result;
@@ -920,7 +977,7 @@ async function run(argv, io) {
 module.exports = {
   API_ORIGIN, KEY_PATTERN, PUBLIC, AUTHENTICATED, EXIT, RX, FRAMEWORKS, FACT_VALUES, INVENTORY_FILE,
   run, sanitize, redact, findSecret, resolveKey, buildQuery, consentCode,
-  validateInventory, loadInventory, questionsFor, checkFacts, validateEvaluateResponse, UsageError, ShapeError,
+  validateInventory, loadInventory, questionsFor, checkFacts, inventorySha256, CAPABILITIES_PATH, UNSUPPORTED_PROBLEM, validateEvaluateResponse, UsageError, ShapeError,
 };
 
 if (require.main === module) {

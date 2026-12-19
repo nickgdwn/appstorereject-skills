@@ -80,6 +80,8 @@ rm -f ./.asr-scan-start.json
 
 The helper prints only `ok`, `status`, a fixed local `problem` on failure, and a checked `result`. On `ok: true`, save `result.scanToken` (the helper already checked it matches `^[A-Za-z0-9_-]{1,128}$`) and create the scan's private folder: `mkdir -m 700 /tmp/asr-<scanToken>`. If it already exists, stop: do not reuse a folder you did not create.
 
+Before it sends anything with the key, the helper checks, without the key, that App Store Reject uses the same questions as this skill. If not, it prints `ok: false` with `problem` starting `unsupported_service` and exits 7: no scan was started and none was used. Show that `problem` and stop. Do not retry, and do not run a scan another way; the developer needs to update the skills.
+
 On failure, show `status` and `problem` and stop. For 403, also show `result.limitReached`, `result.limit`, `result.used`, and `result.resetsAt` when present. For 401, point the developer to https://appstorereject.com/settings/api-keys and the `setup` command from Step 0.
 
 The scan token expires 1 hour after this call.

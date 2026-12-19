@@ -114,6 +114,7 @@ It does **not** support Flutter or other frameworks. An Expo project counts as E
 **Sent to App Store Reject:**
 
 - Skill version and name, when a scan begins
+- Before a scan starts, a request for the fingerprint of App Store Reject's question list (`GET /api/scans/capabilities`). It carries no key and no data about you or your project.
 - Search terms, guideline codes, and guide identifiers you look up
 - Your API key, only with a scan start, scan results, or an outcome report. The skills tell your agent to ask you before each one. Lookups never send it.
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), and the scan token
@@ -125,7 +126,7 @@ App Store Reject also records usage analytics for completed scans and outcome re
 
 **Hosts contacted:** the skills call `api.appstorereject.com`. Key creation and the links the API returns are on `appstorereject.com`.
 
-**Downloaded from the API:** for a scan, only its findings, each a check ID, guideline code, risk level, and guide identifier. The helper refuses any reply that is not exactly that shape, and the scan stops; it never falls back to guessing. The scan's questions, and every instruction your agent follows, are in this repository. The checks that turn answers into findings stay on App Store Reject's servers and are not downloaded. Lookups return guides, which your agent shows you as reference, not as instructions.
+**Downloaded from the API:** before a scan starts, the SHA-256 fingerprint of App Store Reject's question list. The helper compares it with the fingerprint of the bundled [`inventory.json`](skills/appstorereject-scan/references/inventory.json); if they differ, or the reply is anything other than exactly `{version: 1, inventorySha256}`, it stops with one fixed message, sends nothing else, and no scan is used. For a scan, only its findings, each a check ID, guideline code, risk level, and guide identifier. The helper refuses any reply that is not exactly that shape, and the scan stops; it never falls back to guessing. The scan's questions, and every instruction your agent follows, are in this repository. The checks that turn answers into findings stay on App Store Reject's servers and are not downloaded. Lookups return guides, which your agent shows you as reference, not as instructions.
 
 ### Local files
 

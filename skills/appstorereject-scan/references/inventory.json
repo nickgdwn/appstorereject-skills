@@ -88,7 +88,7 @@
     ]
   },
   {
-    "id": "uses_background_location_updates",
+    "id": "receives_location_in_background",
     "question": "Does the app's source receive location updates while in the background (for example allowsBackgroundLocationUpdates, startMonitoringSignificantLocationChanges, an expo-task-manager location task, react-native-background-geolocation, or a runtime request for ACCESS_BACKGROUND_LOCATION)?",
     "platforms": [
       "ios",
@@ -174,13 +174,6 @@
   {
     "id": "uses_overlay_window",
     "question": "Does the app's source draw over other apps (for example a TYPE_APPLICATION_OVERLAY window or Settings.canDrawOverlays)?",
-    "platforms": [
-      "android"
-    ]
-  },
-  {
-    "id": "uses_shared_external_storage_write",
-    "question": "Does the app's source write files to shared external storage (for example Environment.getExternalStorageDirectory or getExternalStoragePublicDirectory)?",
     "platforms": [
       "android"
     ]
@@ -697,14 +690,14 @@
     ]
   },
   {
-    "id": "android_manifest_declares_background_location",
+    "id": "android_manifest_declares_location_in_background",
     "question": "Does the native Android project's AndroidManifest.xml declare ACCESS_BACKGROUND_LOCATION?",
     "platforms": [
       "android"
     ]
   },
   {
-    "id": "expo_android_permissions_include_background_location",
+    "id": "expo_android_permissions_include_location_in_background",
     "question": "Does the Expo config's expo.android.permissions list include ACCESS_BACKGROUND_LOCATION?",
     "platforms": [
       "android"
@@ -1192,8 +1185,7 @@
     "id": "shows_restore_purchases_control",
     "question": "Does the app's UI show a Restore Purchases control or similar text?",
     "platforms": [
-      "ios",
-      "android"
+      "ios"
     ]
   },
   {
