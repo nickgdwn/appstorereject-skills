@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const projectPath = process.argv[2] || ".";
 
@@ -28,12 +29,15 @@ function readJson(relativePath) {
   }
 }
 
+// Stops find from reading a path such as "-app" as an option or expression.
+const searchRoot = /^[-!(),]/.test(projectPath) ? `./${projectPath}` : projectPath;
+
 function findFiles(pattern) {
-  const { execSync } = require("child_process");
   try {
-    const result = execSync(
-      `find ${JSON.stringify(projectPath)} -name "${pattern}" -maxdepth 3 2>/dev/null`,
-      { encoding: "utf8", timeout: 5000 }
+    const result = execFileSync(
+      "find",
+      [searchRoot, "-name", pattern, "-maxdepth", "3"],
+      { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }
     );
     return result.trim().split("\n").filter(Boolean);
   } catch {
