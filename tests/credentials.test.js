@@ -270,6 +270,19 @@ test("bodies with secrets, personal data, or extra fields are refused", async ()
   assert.equal(ok.code, 0);
 });
 
+test("scan findings always carry a context string, as the backend requires", async () => {
+  const home = tmpHome();
+  saveKey(home);
+  const base = { guidelineCode: "5.1.1", confidence: "high", checkId: "privacy-manifest" };
+  const body = {
+    scanToken: "tok_1", bundleId: "com.example.app", platform: "ios", framework: "native",
+    findings: [{ ...base, context: "" }, { ...base }, { ...base, context: "  " }],
+  };
+  const r = await runHelper(["preview", "scan-complete", "--body-file", writeBody(body)], { home });
+  assert.equal(r.code, 0, r.stderr);
+  for (const f of JSON.parse(r.stdout).body.findings) assert.equal(f.context, "");
+});
+
 test("--body-key reads the analytics payload from the report file", async () => {
   const report = writeBody({
     findingsTable: "| … |",

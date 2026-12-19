@@ -239,7 +239,13 @@ const FINDING_FIELDS = {
 function findingsList(name, value) {
   if (!Array.isArray(value)) throw new UsageError(`${name} must be a list`);
   if (value.length > 200) throw new UsageError(`${name} has more than 200 entries`);
-  return value.map((f, i) => validateObject(`${name}[${i}]`, f, FINDING_FIELDS));
+  // The backend requires context as a string (empty is fine), so a finding
+  // without one still sends "" rather than leaving the field out.
+  return value.map((f, i) => {
+    const out = validateObject(`${name}[${i}]`, f, FINDING_FIELDS);
+    if (out.context === undefined) out.context = "";
+    return out;
+  });
 }
 
 function validateObject(name, obj, fields) {

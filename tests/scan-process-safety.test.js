@@ -1,7 +1,7 @@
 "use strict";
 
 // Offline checks that the scan scripts treat paths and patterns as literal
-// arguments. Run with: node --test tests/scan-process-safety.test.js
+// arguments. Run with: node --test tests/*.test.js
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

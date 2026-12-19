@@ -1,6 +1,6 @@
 "use strict";
 
-// Keeps the user-facing docs honest. Run with: node --test tests/docs.test.js
+// Keeps the user-facing docs honest. Run with: node --test tests/*.test.js
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

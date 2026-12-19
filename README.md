@@ -89,7 +89,7 @@ A scan counts as soon as it starts, even if you stop before the end. Scanning iO
 
 ### Rate limits
 
-Without a key, each API endpoint allows 20 requests per minute from one IP address. With a key, rejection-detail lookups and most scan requests allow 100 per minute. Search and browsing stay at 20 per minute either way.
+Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, downloading its checks, sending its results, and reporting an outcome allow 100 per minute for your account.
 
 ## Supported projects
 
