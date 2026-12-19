@@ -17,7 +17,7 @@ const DOCS = [
   "skills/appstorereject/SKILL.md",
   SCAN,
   "skills/appstorereject-resolve/SKILL.md",
-  "skills/appstorereject/scripts/asr-api.sh",
+  "skills/appstorereject/scripts/asr-client.js",
   "skills/appstorereject-scan/scripts/templates/README.md.tpl",
 ];
 
@@ -36,6 +36,9 @@ test("docs do not repeat outdated claims", () => {
     // A local model sends nothing to a provider.
     /under your model provider's data terms/i,
     /does send what it reads to its model provider/i,
+    // The agent no longer handles the key.
+    /can appear in your agent's context/i,
+    /Manage API keys through the API/i,
   ];
   for (const file of DOCS) {
     const text = read(file);
@@ -95,11 +98,11 @@ test("helpers carry an Expo bare project from detection to the report", () => {
 
 test("scan skill runs Expo bare through the normal flow", () => {
   const skill = read(SCAN);
-  const checks = skill.match(/^ *curl [^\n]*\/api\/scan\/checks[^\n]*$/gm);
+  const checks = skill.match(/^ *node [^\n]*asr-client\.js get scan-checks[^\n]*$/gm);
   assert.equal(checks.length, 1, "expected one checks request");
   assert.match(checks[0], /framework=<detected>/);
   assert.match(checks[0], /scanToken=<token>/);
-  assert.ok(skill.indexOf(checks[0]) > skill.indexOf("/api/scans/start"));
+  assert.ok(skill.indexOf(checks[0]) > skill.indexOf("send scan-start"));
   assert.doesNotMatch(skill, /support-probe|Invalid scan token|framework must be one of/);
 });
 
@@ -107,7 +110,9 @@ test("scan skill still stops on unknown projects before using a scan", () => {
   const skill = read(SCAN);
   const stop = skill.indexOf("`framework` is `unknown`, stop");
   assert.ok(stop > -1, "no stop instruction");
-  assert.ok(stop < skill.indexOf("/api/scans/start"), "stop comes too late");
+  const start = skill.indexOf("send scan-start");
+  assert.ok(start > -1, "no scan start");
+  assert.ok(stop < start, "stop comes too late");
 });
 
 test("docs list Expo bare as supported and describe no separate check", () => {

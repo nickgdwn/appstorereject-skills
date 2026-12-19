@@ -26,30 +26,44 @@ try {
   process.exit(1);
 }
 
+if (!Array.isArray(findings)) {
+  process.stderr.write("Error: findings file must hold a JSON array\n");
+  process.exit(1);
+}
+
+// Slugs come from downloaded check definitions, so they are untrusted. Only
+// plain guide slugs pass; anything else is skipped, never put in a command.
+const SLUG = /^[a-z0-9][a-z0-9-]{0,127}$/;
+const CHECK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const MAX_SLUGS = 10; // the batch endpoint's limit
+
 const slugs = [];
 const skipped = [];
+const invalid = [];
 
 for (const finding of findings) {
+  if (!finding || typeof finding !== "object") continue;
   if (finding.risk !== "HIGH" && finding.risk !== "MED") continue;
-  if (finding.slug) {
+  const checkId = typeof finding.checkId === "string" && CHECK_ID.test(finding.checkId)
+    ? finding.checkId
+    : "(invalid checkId)";
+  if (!finding.slug) {
+    skipped.push(checkId);
+  } else if (typeof finding.slug === "string" && SLUG.test(finding.slug)) {
     slugs.push(finding.slug);
   } else {
-    skipped.push(finding.checkId);
+    invalid.push(checkId);
   }
 }
 
 const uniqueSlugs = [...new Set(slugs)];
 
 const output = {
-  slugs: uniqueSlugs,
+  slugs: uniqueSlugs.slice(0, MAX_SLUGS),
+  overLimit: uniqueSlugs.slice(MAX_SLUGS),
   skipped,
   skippedReason: skipped.length > 0 ? "slug is null — no resolution guide available" : null,
+  invalidSlugChecks: invalid,
 };
-
-if (uniqueSlugs.length > 0) {
-  output.fetchCommand = `curl -s -H "Authorization: Bearer $ASR_API_KEY" "https://api.appstorereject.com/api/rejections/batch?slugs=${uniqueSlugs.join(",")}"`;
-} else {
-  output.fetchCommand = null;
-}
 
 process.stdout.write(JSON.stringify(output, null, 2) + "\n");

@@ -18,5 +18,5 @@ If the backend drops `expo_bare` again, revert the skill change first.
 
 ```bash
 ./scripts/validate-skills.sh
-node --test tests/docs.test.js
+node --test tests/*.test.js
 ```

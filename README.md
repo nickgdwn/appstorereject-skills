@@ -41,13 +41,19 @@ In Claude Code, you can instead install all three as one plugin. Run these one a
 
 Searching and reading rejection guides needs no key. Scanning needs an API key from a free account.
 
-Sign in and create a key at [appstorereject.com/settings/api-keys](https://appstorereject.com/settings/api-keys). The key is shown once, and you can hold up to 5. Set it in the shell that starts your agent:
+Sign in and create a key at [appstorereject.com/settings/api-keys](https://appstorereject.com/settings/api-keys). The key is shown once, and you can hold up to 5. Then save it from your own terminal, not through your agent:
 
 ```bash
-export ASR_API_KEY=asr_your_key_here
+node <skill folder>/scripts/asr-client.js setup
 ```
 
-Or save it as `{"apiKey":"asr_your_key_here"}` in `~/.appstorereject/config.json`, readable only by you (`chmod 600`). The environment variable wins if both are set. The skills have your agent read the key and put it in API requests, so it can appear in your agent's context and transcripts.
+Your agent tells you the exact path when a key is needed. `setup` asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you. It refuses to run without a terminal, so an agent cannot run it for you. To remove the saved key, run the same helper with `forget`.
+
+You can instead set `ASR_API_KEY` in the environment that starts your agent; it wins over the file.
+
+**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. It reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. The key never appears in your agent's commands, its context, or the helper's output, and the skills tell the agent never to ask for it, read it, or print it. Calls that use the key (starting a scan, sending scan results, reporting an outcome) are previewed first, and your agent asks you before sending each one. Never paste a key into a chat with your agent.
+
+Create, list, and revoke keys on the website. The skills do not manage keys.
 
 ## What is free
 
@@ -57,7 +63,6 @@ Or save it as `{"apiKey":"asr_your_key_here"}` in `~/.appstorereject/config.json
 | Read full guides: resolution steps, community solutions, and before/after examples where a guide has them | No |
 | Run a pre-submission scan | Yes, free account |
 | Report how you resolved or appealed a rejection | Yes |
-| Manage API keys through the API | Yes |
 
 ### Scan allowance
 
@@ -91,7 +96,7 @@ It does **not** support Flutter or other frameworks. Projects configured only th
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
-- Your API key, if one is set, with authenticated requests and rejection-detail lookups
+- Your API key, only with a scan start, scan results, or an outcome report, after you agree to each. Lookups never send it.
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
 - For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
 - When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.
@@ -112,7 +117,8 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 
 - Node.js. The scanner's helper scripts run with `node`, however you install the skills; no minimum version has been tested for them
 - Node.js 22.20 or newer for the `npx skills` installer (the requirement declared by `skills` 1.11.0)
-- macOS, Linux, or WSL, with `bash`, `curl`, `find`, and `grep`
+- Node.js for the API helper in every skill. Without it, public lookups can fall back to `curl`, but scans and outcome reports do not run
+- macOS, Linux, or WSL, with `bash`, `find`, and `grep`
 
 ## Limitations
 
@@ -126,7 +132,7 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 
 ```bash
 ./scripts/validate-skills.sh
-node --test tests/docs.test.js
+node --test tests/*.test.js
 ```
 
 Merging to `main` releases the skills. Read [RELEASING.md](RELEASING.md) first.
