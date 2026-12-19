@@ -1,19 +1,19 @@
 {
   "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/refs/heads/main/marketplace/marketplace.schema.json",
   "name": "appstorereject-skills",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "owner": {
     "name": "nickgdwn"
   },
   "metadata": {
-    "description": "App Store rejection scanner and resolver skills for Claude Code."
+    "description": "App Store and Google Play rejection scanner and resolver skills for iOS and Android apps."
   },
   "plugins": [
     {
       "name": "appstorereject",
-      "description": "Scan your app for App Store rejection risks before submission, and resolve rejections with guided fixes.",
+      "description": "Check iOS and Android apps for App Store and Google Play rejection risks before submission, and work through a rejection with guides, fix plans, and appeal drafts.",
       "repository": "https://github.com/nickgdwn/appstorereject-skills",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "nickgdwn"
       },
@@ -21,7 +21,9 @@
       "category": "development",
       "keywords": [
         "ios",
+        "android",
         "app-store",
+        "google-play",
         "apple",
         "rejection",
         "review",
@@ -29,7 +31,9 @@
       ],
       "tags": [
         "ios",
+        "android",
         "app-store",
+        "google-play",
         "apple",
         "rejection",
         "review",
@@ -40,7 +44,9 @@
         "./skills/appstorereject",
         "./skills/appstorereject-scan",
         "./skills/appstorereject-resolve"
-      ]
+      ],
+      "displayName": "App Store Reject",
+      "homepage": "https://appstorereject.com"
     }
   ]
 }

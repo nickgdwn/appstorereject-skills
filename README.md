@@ -1,25 +1,25 @@
 # App Store Reject — Agent Skills
 
-Official [Agent Skills](https://agentskills.io) for resolving and preventing App Store and Google Play rejections.
+[Agent Skills](https://agentskills.io) from [App Store Reject](https://appstorereject.com) for preventing and resolving App Store and Google Play rejections of iOS and Android apps. App Store Reject is not affiliated with, endorsed by, or sponsored by Apple or Google.
 
 Agent Skills are instruction files and helper scripts that your AI coding agent reads and follows. They are not a standalone command-line program: you install them, then ask your agent to scan or resolve. They are written for agents that can read files and run shell commands. The [skills installer](https://github.com/vercel-labs/skills) can install them for Claude Code, Cursor, GitHub Copilot, Codex, Gemini CLI, and other agents it supports.
 
 ## Installation
 
-Run these in your app's project folder. The `npx skills` installer declares that it requires Node.js 22.20 or newer.
+Run these in your app's project folder. The `skills` installer declares that it requires Node.js 22.20 or newer.
 
 ```bash
 # See what the repository offers without installing anything
-npx skills add nickgdwn/appstorereject-skills --list
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --list
 
 # All three skills (recommended)
-npx skills add nickgdwn/appstorereject-skills
+npx skills@1.11.0 add nickgdwn/appstorereject-skills
 
 # Just the pre-submission scanner
-npx skills add nickgdwn/appstorereject-skills --skill appstorereject-scan
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --skill appstorereject-scan
 
 # Just the rejection resolver
-npx skills add nickgdwn/appstorereject-skills --skill appstorereject-resolve
+npx skills@1.11.0 add nickgdwn/appstorereject-skills --skill appstorereject-resolve
 ```
 
 In Claude Code, you can instead install all three as one plugin. Run these one at a time:
@@ -28,6 +28,23 @@ In Claude Code, you can instead install all three as one plugin. Run these one a
 /plugin marketplace add nickgdwn/appstorereject-skills
 /plugin install appstorereject@appstorereject-skills
 ```
+
+### Updating
+
+For the Claude Code plugin, run these in your shell, then restart Claude Code:
+
+```bash
+claude plugin marketplace update appstorereject-skills
+claude plugin update appstorereject@appstorereject-skills
+```
+
+If you installed with the `skills` installer, run the same `add` command again. Start a new agent session afterwards.
+
+## Try asking
+
+- "Scan this app for App Store rejection risks before my first submission." (needs an API key)
+- "Apple rejected my app under Guideline 5.1.1. Plan a fix in this codebase."
+- "Search Google Play rejections about background location."
 
 ## Skills
 
@@ -41,13 +58,21 @@ In Claude Code, you can instead install all three as one plugin. Run these one a
 
 Searching and reading rejection guides needs no key. Scanning needs an API key from a free account.
 
-Sign in and create a key at [appstorereject.com/settings/api-keys](https://appstorereject.com/settings/api-keys). The key is shown once, and you can hold up to 5. Set it in the shell that starts your agent:
+Sign in and create a key at [appstorereject.com/settings/api-keys](https://appstorereject.com/settings/api-keys). The key is shown once, and you can hold up to 5. Then save it from your own terminal, not through your agent:
 
 ```bash
-export ASR_API_KEY=asr_your_key_here
+node <skill folder>/scripts/asr-client.js setup
 ```
 
-Or save it as `{"apiKey":"asr_your_key_here"}` in `~/.appstorereject/config.json`, readable only by you (`chmod 600`). The environment variable wins if both are set. The skills have your agent read the key and put it in API requests, so it can appear in your agent's context and transcripts.
+Your agent tells you the exact path when a key is needed. `setup` asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you. Run it yourself: it refuses to run without a terminal. To remove the saved key, run the same helper with `forget`.
+
+You can instead set `ASR_API_KEY` in the environment that starts your agent; it wins over the file.
+
+**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. The helper reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. In the normal flow, the key stays out of command arguments and your agent's context, and the skills tell the agent never to ask for it, read it, or print it. For calls that use the key (starting a scan, sending scan results, reporting an outcome), the skills tell your agent to show you a preview and ask before sending. The helper does not send one without the confirmation code from its preview.
+
+The helper is not a security boundary. An agent that can run commands or read files as you could still read the key. The confirmation code ties a send to what was previewed, but it cannot prove that you approved it. Never paste a key into a chat with your agent.
+
+Create, list, and revoke keys on the website. The skills do not manage keys.
 
 ## What is free
 
@@ -57,7 +82,6 @@ Or save it as `{"apiKey":"asr_your_key_here"}` in `~/.appstorereject/config.json
 | Read full guides: resolution steps, community solutions, and before/after examples where a guide has them | No |
 | Run a pre-submission scan | Yes, free account |
 | Report how you resolved or appealed a rejection | Yes |
-| Manage API keys through the API | Yes |
 
 ### Scan allowance
 
@@ -67,7 +91,7 @@ A scan counts as soon as it starts, even if you stop before the end. Scanning iO
 
 ### Rate limits
 
-Without a key, each API endpoint allows 20 requests per minute from one IP address. With a key, rejection-detail lookups and most scan requests allow 100 per minute. Search and browsing stay at 20 per minute either way.
+Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, downloading its checks, sending its results, and reporting an outcome allow 100 per minute for your account.
 
 ## Supported projects
 
@@ -91,12 +115,14 @@ It does **not** support Flutter or other frameworks. Projects configured only th
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
-- Your API key, if one is set, with authenticated requests and rejection-detail lookups
+- Your API key, only with a scan start, scan results, or an outcome report. The skills tell your agent to ask you before each one. Lookups never send it.
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
 - For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
 - When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.
 
 App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account. See the [privacy policy](https://appstorereject.com/privacy).
+
+**Hosts contacted:** the skills call `api.appstorereject.com`. Key creation and the links the API returns are on `appstorereject.com`.
 
 **Downloaded from the API:** the list of checks. It is not in this repository, and it can change between scans. Read it, and the skills themselves, with the same care as anything else your agent follows.
 
@@ -108,11 +134,26 @@ A reviewer test login is stored in that file in **plain text**. Use a throwaway 
 
 The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can include those answers. Its last step deletes the folder. If a scan stops early, delete it yourself.
 
+## Troubleshooting
+
+- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and set `ASR_API_KEY` in the shell that starts your agent.
+- **403 when scanning:** you have reached the app or monthly scan limit described under [Scan allowance](#scan-allowance).
+- **429:** you have hit a rate limit. Wait a minute and retry.
+- **Unsupported or wrong project type:** check [Supported projects](#supported-projects) and tell your agent the right platform before the scan starts.
+
+## Privacy, terms, and support
+
+- [Privacy policy](https://appstorereject.com/privacy)
+- [Terms of service](https://appstorereject.com/terms)
+- Questions and bugs: [GitHub issues](https://github.com/nickgdwn/appstorereject-skills/issues). Issues are public, so leave out API keys, test logins, and private code.
+- Private or security concerns: hello@goappsgo.co (App Store Reject is operated by Go Apps Go, LLC)
+
 ## Requirements
 
 - Node.js. The scanner's helper scripts run with `node`, however you install the skills; no minimum version has been tested for them
-- Node.js 22.20 or newer for the `npx skills` installer (the requirement declared by `skills` 1.11.0)
-- macOS, Linux, or WSL, with `bash`, `curl`, `find`, and `grep`
+- Node.js 22.20 or newer for the `skills` installer (the requirement declared by `skills` 1.11.0)
+- Node.js for the API helper in every skill. Without it, public lookups can fall back to `curl`, but scans and outcome reports do not run
+- macOS, Linux, or WSL, with `bash`, `find`, and `grep`
 
 ## Limitations
 
@@ -126,7 +167,7 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 
 ```bash
 ./scripts/validate-skills.sh
-node --test tests/docs.test.js
+node --test tests/*.test.js
 ```
 
 Merging to `main` releases the skills. Read [RELEASING.md](RELEASING.md) first.

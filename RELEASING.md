@@ -1,6 +1,10 @@
 # Releasing
 
-Installs (`npx skills add` and the Claude Code plugin) read this repository's default branch. Merging to `main` is the release, with or without a tag.
+Installs (the `skills` installer and the Claude Code plugin) read this repository's default branch. Merging to `main` is the release, with or without a tag.
+
+## Version the plugin
+
+Claude Code and the plugin directory only offer an update when the version changes. Raise `version` in `.claude-plugin/plugin.json` and both version fields in `.claude-plugin/marketplace.json` with every release. Never lower it.
 
 ## Ship after the app backend
 
@@ -18,5 +22,6 @@ If the backend drops `expo_bare` again, revert the skill change first.
 
 ```bash
 ./scripts/validate-skills.sh
-node --test tests/docs.test.js
+node --test tests/*.test.js
+claude plugin validate .
 ```
