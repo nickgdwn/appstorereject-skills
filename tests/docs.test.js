@@ -228,3 +228,52 @@ test("the skill validator passes: spec frontmatter, files, inventory, no remote 
   const out = execFileSync(process.execPath, [path.join(ROOT, "scripts/validate-skills.js")], { encoding: "utf8" });
   assert.match(out, /All skills valid\./);
 });
+
+// Every shipped text file: docs, scripts, and templates (not vendored code).
+function shipped(dir = "skills") {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const file = `${dir}/${e.name}`;
+    if (e.isDirectory()) return e.name === "vendor" ? [] : shipped(file);
+    return /\.(md|js|json|tpl)$/.test(e.name) ? [file] : [];
+  });
+}
+
+test("nothing shipped asks for a sign-in or says one is saved", () => {
+  const stale = [
+    /paste credentials/i,
+    /how does a reviewer log ?in/i,
+    /credentials (in|inside) (app review )?notes/i,
+    /(login|sign-in|credentials) is stored/i,
+    /stored in that file in \*\*plain text\*\*/i,
+    /saved in plain text/i,
+    /throwaway test (account|login)/i,
+    /test credentials/i,
+  ];
+  // inventory.json holds the backend's questions about app code, not prompts.
+  for (const file of ["README.md", ...shipped().filter((f) => !f.endsWith("/references/inventory.json"))]) {
+    for (const claim of stale) assert.doesNotMatch(read(file), claim, `${file} still matches ${claim}`);
+  }
+});
+
+test("scan skill's notes step: consent, sign-in flag only, helpers only", () => {
+  const skill = read(SCAN);
+  assert.match(skill, /Never ask for, accept, repeat, or save a reviewer's or anyone's user name or password/);
+  assert.match(skill, /`\.appstorereject\/` only through its helpers/);
+  const step = skill.slice(skill.indexOf("### 6a."), skill.indexOf("### 7."));
+  assert.ok(step.indexOf("Shall I go ahead?") > -1);
+  assert.ok(step.indexOf("Shall I go ahead?") < step.indexOf("manage-memory.js read"), "consent comes too late");
+  for (const text of ["`login-required`", "`no-login-required`", "App Store Connect → App Review Information → Sign-In Information",
+    "`redacted`", "memory.md.bak", "memory.md.broken", "Exit `6`", "Exit `7`"]) {
+    assert.ok(step.includes(text), `Step 6a lacks ${text}`);
+  }
+  assert.match(step, /render-notes-draft\.js --project \.\/ --features-file <scanDir>\/recording-features\.json --out <scanDir>\/notes-draft\.txt\n/);
+  assert.doesNotMatch(step, /--memory-file|^ *> <scanDir>|notes-draft[^ \n]* *> /m);
+});
+
+test("README describes the notes files and the sign-in rule", () => {
+  const readme = read("README.md");
+  assert.match(readme, /Sign-in details are never saved/);
+  assert.match(readme, /App Store Connect → App Review Information → Sign-In Information/);
+  assert.match(readme, /It asks first/);
+  assert.match(readme, /memory\.md\.bak` and `memory\.md\.broken/);
+});

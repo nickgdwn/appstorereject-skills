@@ -109,7 +109,7 @@ It does **not** support Flutter or other frameworks. An Expo project counts as E
 
 ## What runs where
 
-**On your machine:** the helper scripts detect your project type, list the scan's questions, check your agent's answers, format the report, and save your App Review notes answers. They only read files in your project, never follow links out of it, and skip secrets such as `.env` files and signing keys.
+**On your machine:** the helper scripts detect your project type, list the scan's questions, check your agent's answers, format the report, and save your App Review notes answers. In your project they only read, except for the [notes files](#local-files) you agree to on a first submission. The helpers do not follow links out of your project, and the scan skill tells your agent not to open secrets such as `.env` files and signing keys.
 
 **In your AI agent:** your agent answers the scan's questions by searching and reading your code, explains findings, proposes fixes, and drafts appeal letters. The skills do not upload your source files to App Store Reject. If your agent uses a hosted model, what it reads is sent to that model's provider under the provider's data terms. A model that runs on your own machine may keep it there; check your agent's settings.
 
@@ -150,11 +150,13 @@ Only the `appstorereject-scan` skill can start a scan or send its answers: it sh
 
 ### Local files
 
-On a first submission, the scanner asks questions for your App Review notes. It saves the answers to `.appstorereject/memory.md` in your project and adds that folder to `.gitignore`. These answers are not sent to App Store Reject, but your agent reads them.
+On a first submission, the scan can prepare notes for App Review. It asks first. If you agree, it saves your answers to `.appstorereject/memory.md` in your project, puts a `README.md` beside it, and adds that folder to `.gitignore`. These answers are not sent to App Store Reject, but your agent reads them.
 
-A reviewer test login is stored in that file in **plain text**. Use a throwaway test account, and check whether your project folder syncs to a cloud drive.
+**Sign-in details are never saved.** The scan skill tells your agent never to ask for, accept, or repeat a user name or password. The notes files record only whether a reviewer needs to sign in (`login-required` or `no-login-required`). Enter the demo account yourself in App Store Connect → App Review Information → Sign-In Information. The helper also refuses text that looks like a password, but that check cannot catch everything, so keep secrets out of your answers.
 
-The scan and the outcome report also write temporary files, never in your project: the helper creates a new folder with a random name (`asr-scan-` followed by six characters) in your system's temp folder, readable only by you, and the helpers create each file in it once, refusing to overwrite a file or follow a link. For a scan it holds the request bodies, the yes/no answers, the result, the report, and, on a first submission, the notes answers. The last step deletes the folder with the helper's `cleanup` command, which deletes only folders it made. If a scan stops early, delete the folder yourself.
+**If an earlier version saved a login:** it stays in `memory.md` until you remove it. The helpers do not print it, and ignore updates to that field. Follow "Removing a saved sign-in from an older version" in `.appstorereject/README.md`, which also covers the older copies `memory.md.bak` and `memory.md.broken`.
+
+The scan and the outcome report also use temporary files outside your project: the helper creates a new folder with a random name (`asr-scan-` followed by six characters) in your system's temp folder, readable only by you. For a scan it holds the request bodies, the yes/no answers, the result, the report, and, on a first submission, the detected recording features, the notes answers, and the draft. The helpers refuse to overwrite a file they write there or to follow a link. The last step deletes the folder with the helper's `cleanup` command, which deletes only folders it made. If a scan stops early, delete the folder yourself.
 
 ## Troubleshooting
 
@@ -165,6 +167,8 @@ The scan and the outcome report also write temporary files, never in your projec
 - **`invalid_response`:** the API's reply was not in the expected shape, so the helper showed nothing from it and the scan stopped. Update the skills and try again.
 - **403 when scanning:** you have reached the app or monthly scan limit described under [Scan allowance](#scan-allowance).
 - **429:** you have hit a rate limit. Wait a minute and retry.
+- **Notes helper exit 6 (unsafe path):** a file or folder is a link, belongs to another user, or can be changed by other users, including its group. Nothing was written. Fix the path the message names, for example with `chmod go-w <folder>`.
+- **Notes helper exit 7:** an answer or draft looks like it holds a password or secret. Nothing was written. Reword it without sign-in details.
 - **Unsupported or wrong project type:** check [Supported projects](#supported-projects) and tell your agent the right platform before the scan starts.
 
 ## Privacy, terms, and support

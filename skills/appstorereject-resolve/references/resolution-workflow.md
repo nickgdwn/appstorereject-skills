@@ -49,7 +49,7 @@ For each proposed change, explain:
 
 ## 4. Common Pitfalls
 
-- **Guideline 2.1 (App Completeness):** Check for placeholder content, broken links, test/debug flags, missing demo account credentials in App Review notes
+- **Guideline 2.1 (App Completeness):** Check for placeholder content, broken links, test/debug flags, a missing demo account (the developer enters it in App Store Connect → App Review Information → Sign-In Information; never ask for the user name or password)
 - **Guideline 3.1.1 (In-App Purchase):** ALL digital content/features must use Apple/Google's payment system — including unlocks, upgrades, subscriptions. External payment links are not allowed.
 - **Guideline 5.1.1 (Data Collection):** Must have privacy manifest, tracking disclosure, and purpose strings for ALL data collected — including by third-party SDKs
 - **Guideline 4.3 (Spam):** Apps must provide unique value. Template apps, web wrappers with no native functionality, and apps that duplicate existing Apple functionality may be rejected.
