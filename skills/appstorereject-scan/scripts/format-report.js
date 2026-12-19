@@ -8,15 +8,20 @@
 //
 //   format-report.js --result-file <file> --scan-token <t> --bundle-id <id>
 //                    --platform <ios|android> --framework <framework>
+//                    [--out <work folder>/report.json]
+//
+// With --out, the report is written to a new file in a folder made by
+// `asr-client.js workdir` (never over an existing file or through a link).
 //
 // Exit codes: 0 success, 2 usage error or a result that is not usable.
 
-const fs = require("fs");
 const path = require("path");
 const client = require(path.join(__dirname, "asr-client.js"));
 
 const SITE = "https://appstorereject.com";
 const RISK_ORDER = { HIGH: 0, MED: 1, LOW: 2 };
+// scan-complete has one level field, named confidence. It carries the
+// check's risk level, not how certain the finding is; previews say so.
 const CONFIDENCE = { HIGH: "high", MED: "medium", LOW: "low" };
 const STORE = { ios: "apple", android: "google" };
 
@@ -31,16 +36,10 @@ function parseArgs(argv) {
 }
 
 function readResult(file) {
-  let st;
-  try {
-    st = fs.lstatSync(file);
-  } catch {
-    throw new client.UsageError("--result-file does not exist");
-  }
-  if (!st.isFile() || st.size > 1024 * 1024) throw new client.UsageError("--result-file must be a file under 1 MB");
+  const raw = client.readRegularFile(file, 1024 * 1024, "--result-file");
   let saved;
   try {
-    saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    saved = JSON.parse(raw);
   } catch {
     throw new client.UsageError("--result-file is not the evaluate output");
   }
@@ -69,6 +68,7 @@ function main(argv) {
   if (!client.RX.scanToken.test(args["scan-token"] || "")) throw new client.UsageError("--scan-token has an unexpected format");
   if (!client.RX.bundleId.test(args["bundle-id"] || "")) throw new client.UsageError("--bundle-id has an unexpected format");
   if (!args["result-file"]) throw new client.UsageError("needs --result-file");
+  if (args.out !== undefined) client.checkWorkFile(args.out);
 
   const result = readResult(args["result-file"]);
   const sorted = result.findings
@@ -99,6 +99,9 @@ function main(argv) {
     findingsTable,
     findings,
     // Optional: the body for `send scan-complete`, with no text the agent wrote.
+    // Its confidence is each finding's risk level (HIGH -> high, MED -> medium,
+    // LOW -> low), because that is the only level field the API takes.
+    analyticsPayloadNote: "confidence carries each finding's risk level (HIGH -> high, MED -> medium, LOW -> low), not how certain the scan is; context is always empty.",
     analyticsPayload: {
       scanToken: args["scan-token"],
       bundleId: args["bundle-id"],
@@ -115,7 +118,15 @@ function main(argv) {
 }
 
 try {
-  process.stdout.write(JSON.stringify(main(process.argv.slice(2)), null, 1) + "\n");
+  const argv = process.argv.slice(2);
+  const report = JSON.stringify(main(argv), null, 1) + "\n";
+  const at = argv.indexOf("--out");
+  if (at !== -1) {
+    const file = client.writeWorkFile(argv[at + 1], report);
+    process.stdout.write(JSON.stringify({ savedTo: file }) + "\n");
+  } else {
+    process.stdout.write(report);
+  }
 } catch (e) {
   const message = e instanceof client.UsageError ? e.message : "unexpected error";
   process.stderr.write(`format-report: ${message}\n`);

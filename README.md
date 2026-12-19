@@ -66,7 +66,9 @@ node <skill folder>/scripts/asr-client.js setup
 
 Your agent tells you the exact path when a key is needed. `setup` asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you. Run it yourself: it refuses to run without a terminal. To remove the saved key, run the same helper with `forget`.
 
-You can instead set `ASR_API_KEY` in the environment that starts your agent; it wins over the file.
+The helper reads the key only from that file. It never reads it from an environment variable, so a key you set for another tool is not picked up by accident.
+
+**Upgrading from an earlier version:** earlier versions also accepted the key in an `ASR_API_KEY` environment variable. The helper no longer reads `ASR_API_KEY`. If that is how you set your key, run `setup` once as above; you can then remove the variable from your shell profile.
 
 **How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. The helper reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. In the normal flow, the key stays out of command arguments and your agent's context, and the skills tell the agent never to ask for it, read it, or print it. For calls that use the key (starting a scan, sending its answers, completing it, reporting an outcome), the skills tell your agent to show you a preview and ask before sending. The helper does not send one without the confirmation code from its preview. From the reply, it prints only a fixed set of checked fields, never text the server wrote.
 
@@ -113,16 +115,34 @@ It does **not** support Flutter or other frameworks. An Expo project counts as E
 
 **Sent to App Store Reject:**
 
-- Skill version and name, when a scan begins
+- With every request, the header `User-Agent: appstorereject-skills`. The skills do not send their version or name otherwise.
 - Before a scan starts, a request for the fingerprint of App Store Reject's question list (`GET /api/scans/capabilities`). It carries no key and no data about you or your project.
 - Search terms, guideline codes, and guide identifiers you look up
 - Your API key, only with a scan start, scan results, or an outcome report. The skills tell your agent to ask you before each one. Lookups never send it.
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), and the scan token
 - The scan's answers: `yes`, `no`, or `unknown` for each question in [`inventory.json`](skills/appstorereject-scan/references/inventory.json) that applies to the platform. You see every answer before it is sent, and can change any to `unknown`.
-- If you choose to report the scan as completed: each finding's guideline code, confidence (from its risk), and check ID. No text your agent wrote is sent.
+- If you choose to report the scan as completed: each finding's guideline code, check ID, and risk level. The API's field for the level is named `confidence`; the skills fill it with the check's risk level (HIGH as `high`, MED as `medium`, LOW as `low`), not with how certain the finding is, and the preview says so. Each finding's `context` is always empty: no text your agent wrote is sent.
 - When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.
 
 App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account. See the [privacy policy](https://appstorereject.com/privacy).
+
+**Endpoints the helper calls.** The helper (`scripts/asr-client.js`) can call only these, all on `https://api.appstorereject.com`:
+
+| Call | Endpoint | Key sent |
+|---|---|---|
+| Search | `GET /api/search` | No |
+| Browse rejections | `GET /api/rejections` | No |
+| Read a guide | `GET /api/rejections/detail` | No |
+| Look up guides by code or identifier | `GET /api/rejections/batch` | No |
+| Categories | `GET /api/categories` | No |
+| Guideline changes | `GET /api/guideline-changes`, `GET /api/guideline-changes/detail` | No |
+| Question-list fingerprint, before a scan | `GET /api/scans/capabilities` | No |
+| Start a scan | `POST /api/scans/start` | Yes, after your confirmation |
+| Send the scan's answers | `POST /api/scans/evaluate` | Yes, after your confirmation |
+| Report the scan as completed | `POST /api/scans/complete` | Yes, after your confirmation |
+| Report how a rejection ended | `POST /api/rejections/report` | Yes, after your confirmation |
+
+Only the `appstorereject-scan` skill can start a scan or send its answers: it ships the questions, and the other skills' copies of the helper refuse those calls.
 
 **Hosts contacted:** the skills call `api.appstorereject.com`. Key creation and the links the API returns are on `appstorereject.com`.
 
@@ -134,11 +154,14 @@ On a first submission, the scanner asks questions for your App Review notes. It 
 
 A reviewer test login is stored in that file in **plain text**. Use a throwaway test account, and check whether your project folder syncs to a cloud drive.
 
-The scan also writes temporary files to a private `/tmp/asr-<scanToken>/` folder: the scan's yes/no answers, the report, and, on a first submission, the notes answers. Its last step deletes the folder. If a scan stops early, delete it yourself.
+The scan and the outcome report also write temporary files, never in your project: the helper creates a new folder with a random name (`asr-scan-` followed by six characters) in your system's temp folder, readable only by you, and the helpers create each file in it once, refusing to overwrite a file or follow a link. For a scan it holds the request bodies, the yes/no answers, the result, the report, and, on a first submission, the notes answers. The last step deletes the folder with the helper's `cleanup` command, which deletes only folders it made. If a scan stops early, delete the folder yourself.
 
 ## Troubleshooting
 
-- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and save it with `setup`, or set `ASR_API_KEY` in the shell that starts your agent.
+- **Messages:** when a call fails, the helper prints the HTTP status and a `problem` it wrote itself for that status, never text from the server.
+- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and save it with `setup`. If you used to set `ASR_API_KEY`, see [Authentication](#authentication): the helper no longer reads it.
+- **`evaluation_limit_reached` (409):** this scan's answers were already evaluated as many times as a scan allows. Start a new scan; it uses one from your allowance.
+- **`invalid_scan_token`:** the scan is older than 1 hour, or its token does not match your account, platform, or bundle ID. Start a new scan.
 - **`invalid_response`:** the API's reply was not in the expected shape, so the helper showed nothing from it and the scan stopped. Update the skills and try again.
 - **403 when scanning:** you have reached the app or monthly scan limit described under [Scan allowance](#scan-allowance).
 - **429:** you have hit a rate limit. Wait a minute and retry.

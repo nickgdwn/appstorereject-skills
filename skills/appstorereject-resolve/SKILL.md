@@ -11,7 +11,7 @@ Help the developer resolve a rejection they've received from Apple or Google.
 
 Looking up rejections needs no key. Only reporting the outcome (Step 6) uses one, and the helper `{baseDir}/scripts/asr-client.js` handles it for you:
 
-- Never ask for, print, or read the key. Do not run `echo $ASR_API_KEY` or open `~/.appstorereject/config.json`.
+- Never ask for, print, or read the key. Do not print environment variables or open `~/.appstorereject/config.json`. The helper reads the key only from that file.
 - Never write an `Authorization` header or put a key in a command. The helper sends the key only to `https://api.appstorereject.com`.
 - To learn whether a key is set, run `node {baseDir}/scripts/asr-client.js status`. It answers yes or no, never with the key.
 
@@ -92,20 +92,19 @@ You (the AI agent) write the appeal — no App Store Reject API call is needed. 
 
 After the developer resolves, appeals, or abandons. This is optional and needs an API key: if `status` reports no key, skip it.
 
-1. Write the report to a file with a quoted heredoc (the quotes stop the shell from changing its contents):
+1. Have the helper create a private temporary folder and write the report into it (nothing is written in the project). `workdir` prints `{"dir": "<path>"}`; use that exact path as `<reportDir>`. Keep each `--param` in single quotes, because guideline codes such as `5.1.1(v)` contain parentheses:
    ```bash
-   cat > ./.asr-report.json <<'JSONEOF'
-   {"bundleId":"<detected>","guidelineCode":"<code>","rejectionSlug":"<slug_from_step_2>","action":"resolved|appealed|abandoned","platform":"ios|android"}
-   JSONEOF
-   node {baseDir}/scripts/asr-client.js preview rejection-report --body-file ./.asr-report.json
+   node {baseDir}/scripts/asr-client.js workdir
+   node {baseDir}/scripts/asr-client.js prepare rejection-report --dir <reportDir> --param 'bundleId=<detected>' --param 'guidelineCode=<code>' --param 'rejectionSlug=<slug_from_step_2>' --param 'action=<resolved|appealed|abandoned>' --param 'platform=<ios|android>'
+   node {baseDir}/scripts/asr-client.js preview rejection-report --body-file <reportDir>/report-outcome.json
    ```
-2. Show the developer the preview's `what` and `body`: bundle ID, guideline code, guide identifier, platform, and outcome. Ask whether to send it.
+2. Show the developer the preview's `sendsTo`, `what`, and `body`: bundle ID, guideline code, guide identifier, platform, and outcome. Ask whether to send it.
 3. Only if they say yes:
    ```bash
-   node {baseDir}/scripts/asr-client.js send rejection-report --body-file ./.asr-report.json --confirm <confirm code from the preview>
+   node {baseDir}/scripts/asr-client.js send rejection-report --body-file <reportDir>/report-outcome.json --confirm <confirm code from the preview>
    ```
-   The helper prints only `ok`, `status`, and a fixed local `problem` on failure.
-4. Delete the file either way: `rm -f ./.asr-report.json`.
+   The helper prints only `ok`, `status`, and, on failure, a `problem` it wrote itself, never server text.
+4. Delete the folder either way: `node {baseDir}/scripts/asr-client.js cleanup <reportDir>`.
 
 **Always include `rejectionSlug`** — use the slug you saved from Step 2's batch response. This attributes the report to the specific rejection on appstorereject.com (guideline codes alone are ambiguous because multiple rejections can share the same code). Resolved and appealed reports increment the rejection's public sighting count; abandoned reports are recorded for analytics only.
 
