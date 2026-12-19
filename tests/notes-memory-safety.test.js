@@ -8,9 +8,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { projectTemp } = require("./project-temp");
 
 const SCRIPTS = path.resolve(__dirname, "../skills/appstorereject-scan/scripts");
 const MEMORY = path.join(SCRIPTS, "manage-memory.js");
@@ -24,13 +24,11 @@ const POSIX = process.platform !== "win32";
 const LEGACY_README =
   "<!--\nThis file is managed by appstorereject-scan. The skill won't overwrite your\nedits, but the canonical version lives in the skill repo. Delete this file\nto get the latest version on your next scan.\n-->\n\n# .appstorereject/\n\nThis directory is managed by the [App Store Reject](https://appstorereject.com) scan skill (`appstorereject-scan`).\n\n## Files\n\n- `memory.md` — answers to the App Store Connect Notes Q&A. **Contains test reviewer credentials in plaintext.**\n- `README.md` — this file.\n\n## Safety\n\n- The skill adds this directory to `.gitignore`, so Git skips `memory.md` unless it is already tracked.\n- These answers are not sent to App Store Reject, but your AI agent reads them.\n- File permissions are `600` (owner read/write only).\n- If your project lives in a cloud-synced directory (iCloud Drive, Dropbox, OneDrive), credentials in `memory.md` will sync to that cloud. Move the project out of synced storage if that's a concern.\n\n## Editing\n\nYou can edit `memory.md` by hand. The skill preserves your edits (well-formed YAML in the frontmatter) on the next scan. The body section gets overwritten each scan — don't make manual edits there.\n\n## Removing\n\nDelete the directory entirely. The skill will re-create it on your next scan and re-prompt for the answers.\n";
 
-// A real (link-free) temp folder used as cwd; projects are relative to it so
-// path validation accepts them.
+// A private folder used as cwd, with a project in it. The mode is explicit:
+// a group-writable folder (umask 002) would be refused.
 function workspace(t) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "asr-notes-")));
-  fs.chmodSync(dir, 0o700);
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(dir, "proj"));
+  const dir = projectTemp(t);
+  fs.mkdirSync(path.join(dir, "proj"), { mode: 0o700 });
   return dir;
 }
 

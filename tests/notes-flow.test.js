@@ -3,13 +3,14 @@
 // Runs the first-submission notes flow offline, using the commands exactly as
 // the scan skill's Step 6a writes them: a real project folder reached through a
 // symbolic link, and a scan folder made by `workdir` in the system temp folder.
+// The project is under the home folder: the helpers refuse projects in /tmp.
 // Run with: node --test tests/*.test.js
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { projectTemp } = require("./project-temp");
 
 const ROOT = path.resolve(__dirname, "..");
 const BASE = path.join(ROOT, "skills/appstorereject-scan");
@@ -45,12 +46,11 @@ function sh(cwd, command, vars) {
   return { code: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr };
 }
 
-// A project folder and a symbolic link to it, both under the temp folder
-// (itself behind a link on macOS), plus a scan folder from `workdir`.
+// A project folder and a symbolic link to it, plus a scan folder from `workdir`.
 function setup(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "asr-flow-"));
+  const root = projectTemp(t);
   const real = path.join(root, "app");
-  fs.mkdirSync(real);
+  fs.mkdirSync(real, { mode: 0o700 });
   fs.writeFileSync(path.join(real, "package.json"), JSON.stringify({ dependencies: { "react-native-iap": "1.0.0" } }));
   const cwd = path.join(root, "app-link");
   fs.symlinkSync(real, cwd);
@@ -58,10 +58,7 @@ function setup(t) {
   assert.equal(made.status, 0, made.stderr);
   const scanDir = JSON.parse(made.stdout).dir;
   assert.doesNotMatch(scanDir, /[\s'"$`\\]/, "the commands put <scanDir> in unquoted");
-  t.after(() => {
-    fs.rmSync(root, { recursive: true, force: true });
-    fs.rmSync(scanDir, { recursive: true, force: true });
-  });
+  t.after(() => fs.rmSync(scanDir, { recursive: true, force: true }));
   return { root, real, cwd, scanDir };
 }
 

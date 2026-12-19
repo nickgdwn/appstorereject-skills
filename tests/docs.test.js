@@ -270,6 +270,18 @@ test("scan skill's notes step: consent, sign-in flag only, helpers only", () => 
   assert.doesNotMatch(step, /--memory-file|^ *> <scanDir>|notes-draft[^ \n]* *> /m);
 });
 
+test("the notes step runs for iOS first submissions only", () => {
+  const skill = read(SCAN);
+  const step = skill.slice(skill.indexOf("### 6a."), skill.indexOf("### 7."));
+  const gate = step.slice(0, step.indexOf("0. **Ask before saving anything.**"));
+  assert.match(gate, /^### 6a\. iOS First-Submission Q&A$/m);
+  assert.match(gate, /only when this scan's platform is `ios` and `scanType` is `first_submission`/);
+  assert.match(gate, /An Android scan or an update skips this step entirely/);
+  const readme = read("README.md");
+  assert.match(readme, /On an iOS first submission, the scan can prepare notes for App Review/);
+  assert.doesNotMatch(readme, /on a first submission/i, "README offers notes beyond iOS");
+});
+
 test("README describes the notes files and the sign-in rule", () => {
   const readme = read("README.md");
   assert.match(readme, /Sign-in details are never saved/);

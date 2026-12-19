@@ -150,9 +150,9 @@ Read `<scanDir>/report.json`.
 
 If there are no findings, say the scan found nothing for the answered questions, and that this does not mean approval.
 
-### 6a. First-Submission Q&A
+### 6a. iOS First-Submission Q&A
 
-If `scanType` from Step 1 is not `first_submission`, skip this step entirely.
+These notes go in App Store Connect, so run this step only when this scan's platform is `ios` and `scanType` is `first_submission`. An Android scan or an update skips this step entirely: continue with Step 7.
 
 Otherwise:
 
