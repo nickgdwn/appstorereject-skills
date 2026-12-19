@@ -77,7 +77,7 @@ The scanner supports:
 - Native Android (Kotlin or Java, Gradle projects)
 - Expo managed workflow (an `app.json` with an `expo` key, and no `ios/` or `android/` folder)
 - React Native CLI
-- Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild), **only when the API accepts them**. The scanner checks this before starting, and stops without using a scan if it does not.
+- Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild)
 
 It does **not** support Flutter or other frameworks. Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly, so confirm the platform the scanner reports. Rejection lookups work for any project.
 
@@ -91,7 +91,6 @@ It does **not** support Flutter or other frameworks. Projects configured only th
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
-- For Expo projects with an `ios/` or `android/` folder: a support check naming the platform and framework, sent without your key before a scan starts
 - Your API key, if one is set, with authenticated requests and rejection-detail lookups
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
 - For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
@@ -129,6 +128,8 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 ./scripts/validate-skills.sh
 node --test tests/docs.test.js
 ```
+
+Merging to `main` releases the skills. Read [RELEASING.md](RELEASING.md) first.
 
 ## License
 

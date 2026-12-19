@@ -12,7 +12,7 @@ Scan the developer's codebase for common App Store and Google Play rejection tri
 
 - **Key:** scanning needs an API key from a free account (https://appstorereject.com/settings/api-keys). Reading rejection guides does not.
 - **Allowance:** a free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month. A scan counts as soon as it starts, even if it is never finished.
-- **Supported:** native iOS, native Android, Expo managed workflow, and React Native CLI. Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild) can be scanned only if the API accepts `expo_bare`, which step 1a checks before a scan is used. Flutter and other frameworks are not supported.
+- **Supported:** native iOS, native Android, React Native CLI, and Expo, including projects with an `ios/` or `android/` folder (bare workflow or prebuild). Flutter and other frameworks are not supported.
 - **What runs where:** the helper scripts run on the developer's machine. You run the checks and read their code. If you are a hosted model, what you read goes to your model provider under its data terms. Source files are not uploaded to App Store Reject. It receives the bundle ID, platform, framework, scan type, and, for each finding, the guideline code, confidence, check ID, and a short summary.
 - **Limits:** only the defined checks are covered, and false positives and misses are possible. A clean scan does not mean the app will be approved.
 
@@ -64,21 +64,7 @@ If `framework` is `unknown`, stop here and do not start a scan. Tell the develop
 
 If `bundleId` is `null`, ask the developer for it. Do not guess: each new bundle ID uses one of their app slots.
 
-Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly. If the developer says it is an Expo project with an `ios/` or `android/` folder, set `framework` to `expo_bare` and run step 1a. If the detected framework is wrong in any other way, do not start a scan.
-
-### 1a. Check Expo Bare Support
-
-Run this only when `framework` is `expo_bare`. An API version that does not support `expo_bare` rejects it when loading checks (step 5), after the scan has already been counted, so ask first. This request sends no API key and starts no scan. The scan token is a deliberate placeholder:
-
-```bash
-curl -sw "\nHTTP %{http_code}\n" "https://api.appstorereject.com/api/scan/checks?sections=privacy&framework=expo_bare&platform=<ios|android>&scanToken=support-probe"
-```
-
-- **HTTP 401** with `"error":"Invalid scan token"` → the API accepts `expo_bare`. Continue to step 2, and use `expo_bare` for the rest of the scan. This 401 does not mean anything is wrong with the developer's API key.
-- **HTTP 400** with `framework must be one of: ...` → not supported yet. Stop and do not start a scan. Tell the developer no scan was used, and that rejection lookups still work.
-- **Anything else** (rate limit, server or network error, any other response) → support is unknown. Stop and do not start a scan. The developer can try again later.
-
-Never send a different `framework` value to get past this check.
+Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly. If the developer says it is an Expo project with an `ios/` or `android/` folder, set `framework` to `expo_bare`. If the detected framework is wrong in any other way, do not start a scan.
 
 ### 2. Auth Gate
 
