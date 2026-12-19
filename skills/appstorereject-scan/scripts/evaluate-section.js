@@ -3,7 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const args = process.argv.slice(2);
 const projectPath = args[0] || ".";
@@ -29,6 +29,12 @@ try {
   process.exit(1);
 }
 
+// Stops grep and find from reading a path such as "-app" as an option or expression.
+const searchRoot = /^[-!(),]/.test(projectPath) ? `./${projectPath}` : projectPath;
+
+const SOURCE_EXTENSIONS = ["ts", "tsx", "js", "jsx", "swift", "m", "h", "kt", "java", "xml", "json"];
+const INCLUDE_ARGS = SOURCE_EXTENSIONS.map((ext) => `--include=*.${ext}`);
+
 // Reject patterns with shell-unsafe characters (only allow alphanumeric, dots, stars, hyphens, underscores, slashes, spaces)
 const SAFE_PATTERN = /^[a-zA-Z0-9_.*?\-\/ @:{}()+,]+$/;
 function sanitizePattern(p) {
@@ -41,8 +47,11 @@ function grepProject(patterns) {
     const safe = sanitizePattern(pattern);
     if (!safe) continue;
     try {
-      const cmd = `grep -rl ${JSON.stringify(safe)} ${JSON.stringify(projectPath)} --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.swift" --include="*.m" --include="*.h" --include="*.kt" --include="*.java" --include="*.xml" --include="*.json" -m 1 2>/dev/null`;
-      const result = execSync(cmd, { encoding: "utf8", timeout: 10000 });
+      const result = execFileSync(
+        "grep",
+        ["-rl", ...INCLUDE_ARGS, "-m", "1", "-e", safe, "--", searchRoot],
+        { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }
+      );
       if (result.trim()) return { found: true, pattern, file: result.trim().split("\n")[0] };
     } catch {}
   }
@@ -71,11 +80,16 @@ function checkFiles(patterns) {
   for (const pattern of patterns) {
     const safe = sanitizePattern(pattern);
     if (!safe) continue;
-    try {
-      const cmd = `find ${JSON.stringify(projectPath)} -name ${JSON.stringify(safe)} -maxdepth 5 2>/dev/null | head -1`;
-      const result = execSync(cmd, { encoding: "utf8", timeout: 5000 });
-      if (result.trim()) return { found: true, pattern, file: result.trim() };
-    } catch {}
+    // find exits non-zero on an unreadable folder but still prints its matches,
+    // so use the output unless the search timed out.
+    const { stdout, error } = spawnSync(
+      "find",
+      [searchRoot, "-name", safe, "-maxdepth", "5"],
+      { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }
+    );
+    if (error?.code === "ETIMEDOUT") continue;
+    const file = (stdout || "").split("\n")[0].trim();
+    if (file) return { found: true, pattern, file };
   }
   return { found: false };
 }
