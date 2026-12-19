@@ -1,0 +1,11 @@
+[
+  {"id":"uses_camera","question":"Does the app access the device camera?","platforms":["ios","android"]},
+  {"id":"has_account_creation","question":"Can people create an account inside the app?","platforms":["ios","android"]},
+  {"id":"has_in_app_account_deletion","question":"Can people start deleting their account from inside the app?","platforms":["ios","android"]},
+  {"id":"sells_digital_content","question":"Does the app sell digital content, features, or subscriptions?","platforms":["ios","android"]},
+  {"id":"uses_store_billing","question":"Are digital purchases made through Apple In-App Purchase or Google Play Billing?","platforms":["ios","android"]},
+  {"id":"has_privacy_manifest","question":"Does the project contain a PrivacyInfo.xcprivacy file?","platforms":["ios"]},
+  {"id":"uses_tracking_sdk","question":"Does the app include an advertising or cross-app tracking SDK?","platforms":["ios","android"]},
+  {"id":"has_user_generated_content","question":"Can people post content that other people can see?","platforms":["ios","android"]},
+  {"id":"requests_all_files_access","question":"Does the Android manifest request MANAGE_EXTERNAL_STORAGE?","platforms":["android"]}
+]

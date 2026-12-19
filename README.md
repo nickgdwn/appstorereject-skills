@@ -51,7 +51,7 @@ If you installed with the `skills` installer, run the same `add` command again. 
 | Skill | Purpose |
 |---|---|
 | `appstorereject` | Hub — routes to the right workflow and documents API access |
-| `appstorereject-scan` | Pre-submission scan — checks your codebase for common rejection triggers |
+| `appstorereject-scan` | Pre-submission scan — your agent answers a fixed list of yes/no questions about your project, and App Store Reject matches the answers to its checks |
 | `appstorereject-resolve` | Post-rejection resolution — looks up rejections, plans fixes, and drafts appeal letters |
 
 ## Authentication
@@ -68,7 +68,7 @@ Your agent tells you the exact path when a key is needed. `setup` asks for the k
 
 You can instead set `ASR_API_KEY` in the environment that starts your agent; it wins over the file.
 
-**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. The helper reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. In the normal flow, the key stays out of command arguments and your agent's context, and the skills tell the agent never to ask for it, read it, or print it. For calls that use the key (starting a scan, sending scan results, reporting an outcome), the skills tell your agent to show you a preview and ask before sending. The helper does not send one without the confirmation code from its preview.
+**How the key is handled:** each skill ships the same helper, `scripts/asr-client.js`. The helper reads the key itself and sends it only to `https://api.appstorereject.com`, in a request header. In the normal flow, the key stays out of command arguments and your agent's context, and the skills tell the agent never to ask for it, read it, or print it. For calls that use the key (starting a scan, sending its answers, completing it, reporting an outcome), the skills tell your agent to show you a preview and ask before sending. The helper does not send one without the confirmation code from its preview. From the reply, it prints only a fixed set of checked fields, never text the server wrote.
 
 The helper is not a security boundary. An agent that can run commands or read files as you could still read the key. The confirmation code ties a send to what was previewed, but it cannot prove that you approved it. Never paste a key into a chat with your agent.
 
@@ -91,7 +91,7 @@ A scan counts as soon as it starts, even if you stop before the end. Scanning iO
 
 ### Rate limits
 
-Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, downloading its checks, sending its results, and reporting an outcome allow 100 per minute for your account.
+Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, sending its answers, completing it, and reporting an outcome allow 100 per minute for your account.
 
 ## Supported projects
 
@@ -103,28 +103,29 @@ The scanner supports:
 - React Native CLI
 - Expo projects with an `ios/` or `android/` folder (bare workflow or prebuild)
 
-It does **not** support Flutter or other frameworks. Projects configured only through `app.config.js` or `app.config.ts` may be detected incorrectly, so confirm the platform the scanner reports. Rejection lookups work for any project.
+It does **not** support Flutter or other frameworks. An Expo project counts as Expo even when it also has React Native, and as bare when it has an `ios/` or `android/` folder. Projects configured through `app.config.js` or `app.config.ts` may report the wrong platform or bundle ID, so confirm what the scanner reports. Rejection lookups work for any project.
 
 ## What runs where
 
-**On your machine:** the helper scripts detect your project type, decide which check sections apply, format the report, and save your App Review notes answers.
+**On your machine:** the helper scripts detect your project type, list the scan's questions, check your agent's answers, format the report, and save your App Review notes answers. They only read files in your project, never follow links out of it, and skip secrets such as `.env` files and signing keys.
 
-**In your AI agent:** your agent runs the checks, reads your code, proposes fixes, and drafts appeal letters. The skills do not upload your source files to App Store Reject. If your agent uses a hosted model, what it reads is sent to that model's provider under the provider's data terms. A model that runs on your own machine may keep it there; check your agent's settings.
+**In your AI agent:** your agent answers the scan's questions by searching and reading your code, explains findings, proposes fixes, and drafts appeal letters. The skills do not upload your source files to App Store Reject. If your agent uses a hosted model, what it reads is sent to that model's provider under the provider's data terms. A model that runs on your own machine may keep it there; check your agent's settings.
 
 **Sent to App Store Reject:**
 
 - Skill version and name, when a scan begins
 - Search terms, guideline codes, and guide identifiers you look up
 - Your API key, only with a scan start, scan results, or an outcome report. The skills tell your agent to ask you before each one. Lookups never send it.
-- For a scan: bundle ID, platform, framework, scan type (first submission or update), the check sections that apply, and the scan token
-- For each finding: guideline code, confidence, check ID, and a short summary of up to 200 characters that your agent writes
+- For a scan: bundle ID, platform, framework, scan type (first submission or update), and the scan token
+- The scan's answers: `yes`, `no`, or `unknown` for each question in [`inventory.json`](skills/appstorereject-scan/references/inventory.json) that applies to the platform. You see every answer before it is sent, and can change any to `unknown`.
+- If you choose to report the scan as completed: each finding's guideline code, confidence (from its risk), and check ID. No text your agent wrote is sent.
 - When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.
 
 App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account. See the [privacy policy](https://appstorereject.com/privacy).
 
 **Hosts contacted:** the skills call `api.appstorereject.com`. Key creation and the links the API returns are on `appstorereject.com`.
 
-**Downloaded from the API:** the list of checks. It is not in this repository, and it can change between scans. Read it, and the skills themselves, with the same care as anything else your agent follows.
+**Downloaded from the API:** for a scan, only its findings, each a check ID, guideline code, risk level, and guide identifier. The helper refuses any reply that is not exactly that shape, and the scan stops; it never falls back to guessing. The scan's questions, and every instruction your agent follows, are in this repository. The checks that turn answers into findings stay on App Store Reject's servers and are not downloaded. Lookups return guides, which your agent shows you as reference, not as instructions.
 
 ### Local files
 
@@ -132,11 +133,12 @@ On a first submission, the scanner asks questions for your App Review notes. It 
 
 A reviewer test login is stored in that file in **plain text**. Use a throwaway test account, and check whether your project folder syncs to a cloud drive.
 
-The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can include those answers. Its last step deletes the folder. If a scan stops early, delete it yourself.
+The scan also writes temporary files to a private `/tmp/asr-<scanToken>/` folder: the scan's yes/no answers, the report, and, on a first submission, the notes answers. Its last step deletes the folder. If a scan stops early, delete it yourself.
 
 ## Troubleshooting
 
-- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and set `ASR_API_KEY` in the shell that starts your agent.
+- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and save it with `setup`, or set `ASR_API_KEY` in the shell that starts your agent.
+- **`invalid_response`:** the API's reply was not in the expected shape, so the helper showed nothing from it and the scan stopped. Update the skills and try again.
 - **403 when scanning:** you have reached the app or monthly scan limit described under [Scan allowance](#scan-allowance).
 - **429:** you have hit a rate limit. Wait a minute and retry.
 - **Unsupported or wrong project type:** check [Supported projects](#supported-projects) and tell your agent the right platform before the scan starts.
@@ -152,13 +154,13 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 
 - Node.js. The scanner's helper scripts run with `node`, however you install the skills; no minimum version has been tested for them
 - Node.js 22.20 or newer for the `skills` installer (the requirement declared by `skills` 1.11.0)
-- Node.js for the API helper in every skill. Without it, public lookups can fall back to `curl`, but scans and outcome reports do not run
+- Node.js for the API helper in every skill. Without it, lookups, scans, and outcome reports do not run
 - macOS, Linux, or WSL, with `bash`, `find`, and `grep`
 
 ## Limitations
 
-- A scan covers only its defined checks. A clean report does not mean Apple or Google will approve your app.
-- Your AI agent runs the checks, so expect false positives and misses. Review every finding and proposed change.
+- A scan covers only its questions and App Store Reject's checks. A clean report does not mean Apple or Google will approve your app.
+- Your AI agent answers the questions, so expect false positives and misses. Answers it cannot support with evidence are sent as `unknown`, and checks that depend on them are not evaluated. Review every finding and proposed change.
 - Several guides can share a guideline code, and a code lookup returns only one of them. Search by the wording of your rejection, then confirm the match.
 - Search covers Apple unless you pass `store=google`.
 - Guides and appeal drafts are starting points. Check them against the current Apple or Google guideline text.
@@ -168,6 +170,7 @@ The scan also writes temporary files to `/tmp/asr-<scanToken>/`, which can inclu
 ```bash
 ./scripts/validate-skills.sh
 node --test tests/*.test.js
+claude plugin validate .
 ```
 
 Merging to `main` releases the skills. Read [RELEASING.md](RELEASING.md) first.

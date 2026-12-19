@@ -39,6 +39,11 @@ test("docs do not repeat outdated claims", () => {
     // The agent no longer handles the key.
     /can appear in your agent's context/i,
     /Manage API keys through the API/i,
+    // The scan no longer downloads checks, rules, or version messages.
+    /check definitions/i,
+    /downloading its checks/i,
+    /list of checks\. It is not in this repository/i,
+    /fall back to `curl`/i,
   ];
   for (const file of DOCS) {
     const text = read(file);
@@ -96,13 +101,17 @@ test("helpers carry an Expo bare project from detection to the report", () => {
     assert.equal(detected.bundleId, "com.example.bare");
     assert.deepEqual(detected.platforms, ["ios"]);
 
-    const findings = path.join(project, "findings.json");
-    fs.writeFileSync(findings, "[]");
+    const result = path.join(project, "result.json");
+    fs.writeFileSync(result, JSON.stringify({
+      ok: true, status: 200, endpoint: "scan-evaluate",
+      result: { version: 1, findings: [], evaluated: 3, unknown: 0 },
+    }));
     const report = runHelper("format-report.js", [
-      "--findings-file", findings,
-      "--framework", detected.framework,
+      "--result-file", result, "--scan-token", "tok_1", "--bundle-id", detected.bundleId,
+      "--platform", "ios", "--framework", detected.framework,
     ]);
-    assert.equal(report.analyticsPayload.framework, "react-native");
+    // The granular framework is sent as is.
+    assert.equal(report.analyticsPayload.framework, "expo_bare");
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
   }
@@ -110,12 +119,25 @@ test("helpers carry an Expo bare project from detection to the report", () => {
 
 test("scan skill runs Expo bare through the normal flow", () => {
   const skill = read(SCAN);
-  const checks = skill.match(/^ *node [^\n]*asr-client\.js get scan-checks[^\n]*$/gm);
-  assert.equal(checks.length, 1, "expected one checks request");
-  assert.match(checks[0], /framework=<detected>/);
-  assert.match(checks[0], /scanToken=<token>/);
-  assert.ok(skill.indexOf(checks[0]) > skill.indexOf("send scan-start"));
+  const builds = skill.match(/^ *node [^\n]*inventory\.js build[^\n]*$/gm);
+  assert.equal(builds.length, 1, "expected one evaluate request build");
+  assert.match(builds[0], /--framework <framework from step 1>/);
+  assert.match(builds[0], /--scan-token <scanToken>/);
+  assert.ok(skill.indexOf(builds[0]) > skill.indexOf("send scan-start"));
+  assert.ok(skill.indexOf("send scan-evaluate") > skill.indexOf(builds[0]));
   assert.doesNotMatch(skill, /support-probe|Invalid scan token|framework must be one of/);
+  assert.match(skill, /Expo is detected before React Native/);
+});
+
+test("scan skill downloads no rules and has no fallback", () => {
+  const skill = read(SCAN);
+  assert.doesNotMatch(skill, /asr-client\.js get /, "the scan makes no lookups");
+  assert.match(skill, /\{baseDir\}\/references\/inventory\.json/);
+  assert.match(skill, /No fallback/);
+  assert.match(skill, /Never invent findings/);
+  for (const secret of [".env*", "*.p8", "*.keystore", "google-services.json", ".appstorereject/"]) {
+    assert.ok(skill.includes(`\`${secret}\``), `scan skill does not rule out ${secret}`);
+  }
 });
 
 test("scan skill still stops on unknown projects before using a scan", () => {
@@ -200,4 +222,9 @@ test("every skill's API helper calls the documented host", () => {
     const script = read(`skills/${skill}/scripts/asr-client.js`);
     assert.match(script, /const API_HOST = "api\.appstorereject\.com";/, skill);
   }
+});
+
+test("the skill validator passes: spec frontmatter, files, inventory, no remote rules", () => {
+  const out = execFileSync(process.execPath, [path.join(ROOT, "scripts/validate-skills.js")], { encoding: "utf8" });
+  assert.match(out, /All skills valid\./);
 });
