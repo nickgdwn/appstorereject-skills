@@ -147,7 +147,7 @@ If it exits non-zero, tell the developer the result could not be used and skip t
 Read `<scanDir>/report.json`.
 
 1. Show `summary.status` as is, then the counts: findings, high-risk findings, checks evaluated, and unsettled checks (`unknownChecks`: checks that could not be settled, usually because an answer they depend on was `unknown`). The result does not say which checks those are, so do not guess.
-2. Show `findingsTable` as is. Each guide link opens that rejection's guide on appstorereject.com. Then show each `checkHelp` entry's `label` and `help` as is.
+2. Show `findingsTable` as is. Each guide link opens a reviewed guide for this platform's store on appstorereject.com; "none yet" means there is no reviewed guide for that finding on this store, so do not build or guess a link. Then show each `checkHelp` entry's `label` and `help` as is.
 3. For each finding, explain briefly, from its guideline code, its `checkHelp` entry, and your answers, why it may apply to this project, and where in the code it is relevant. Offer to look up a guide with the `appstorereject-resolve` skill or plan a fix; change no files unless the developer asks.
 
 If `summary.complete` is `false`, the scan is incomplete: never call the project clean, compliant, ready to submit, or likely to be approved, even with no findings. If there are no findings and the scan is complete, say only what `summary.status` says: it does not mean approval. The same holds when a scan is declined or fails: nothing was evaluated.

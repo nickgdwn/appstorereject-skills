@@ -17,8 +17,8 @@
 
 const path = require("path");
 const client = require(path.join(__dirname, "asr-client.js"));
+const guideMap = require(path.join(__dirname, "lib/guide-map.js"));
 
-const SITE = "https://appstorereject.com";
 const RISK_ORDER = { HIGH: 0, MED: 1, LOW: 2 };
 // scan-complete has one level field, named confidence. It carries the
 // check's risk level, not how certain the finding is; previews say so.
@@ -132,11 +132,16 @@ function readResult(file) {
   }
 }
 
-// The site redirects any /rejections/<store>/<section>/<slug> to the guide's
-// canonical address, so the slug alone is enough for a working link.
-function guideUrl(platform, finding) {
-  if (!finding.slug) return null;
-  return `${SITE}/rejections/${STORE[platform]}/${encodeURIComponent(finding.guideline)}/${finding.slug}`;
+// The bundled map of reviewed guides (references/guides.json). A finding links
+// to its guide's canonical page only when the slug is in the map and the guide
+// is on this platform's store; otherwise it shows "none yet". The guideline
+// code is never used as the section, and there is no fallback link.
+function loadGuides() {
+  try {
+    return guideMap.loadGuideMap();
+  } catch {
+    throw new client.UsageError("the bundled guide map is damaged; reinstall the skill. There is no report");
+  }
 }
 
 function main(argv) {
@@ -149,6 +154,7 @@ function main(argv) {
   if (!args["result-file"]) throw new client.UsageError("needs --result-file");
   if (args.out !== undefined) client.checkWorkFile(args.out);
 
+  const guides = loadGuides();
   const result = readResult(args["result-file"]);
   const sorted = result.findings
     .map((f, i) => ({ ...f, i }))
@@ -159,7 +165,7 @@ function main(argv) {
     guideline: f.guideline,
     risk: f.risk,
     checkId: f.checkId,
-    guide: guideUrl(platform, f),
+    guide: guideMap.guideUrl(guides, platform, f.slug),
   }));
 
   const checkCell = (checkId) => {

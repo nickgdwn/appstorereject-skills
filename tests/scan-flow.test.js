@@ -188,7 +188,7 @@ test("a scan runs from workdir to scan-complete with Data Safety and 5.1.1(v)", 
   const reply = {
     version: 1,
     findings: [
-      { checkId: "undeclared_data_collection", guideline: "Data Safety", risk: "HIGH", slug: "data-safety-incomplete-form" },
+      { checkId: "undeclared_data_collection", guideline: "Data Safety", risk: "HIGH", slug: "data-safety-incomplete-or-inaccurate-data-safety-form" },
       { checkId: "account_deletion", guideline: "5.1.1(v)", risk: "MED", slug: null },
     ],
     evaluated: 12,
@@ -210,7 +210,7 @@ test("a scan runs from workdir to scan-complete with Data Safety and 5.1.1(v)", 
   const report = JSON.parse(fs.readFileSync(reportFile, "utf8"));
   assert.deepEqual(report.findings.map((f) => f.guideline), ["Data Safety", "5.1.1(v)"]);
   assert.equal(report.findings[0].guide,
-    "https://appstorereject.com/rejections/google/Data%20Safety/data-safety-incomplete-form");
+    "https://appstorereject.com/rejections/google/privacy-security%2Fuser-data/data-safety-incomplete-or-inaccurate-data-safety-form");
   assert.match(report.analyticsPayloadNote, /risk level/);
 
   // 5. Completion: the exact body, with no text.

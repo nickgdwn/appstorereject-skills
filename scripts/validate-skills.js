@@ -5,7 +5,7 @@
 // and Claude Code read, plus this repository's own safety rules:
 // - frontmatter holds only spec fields; name matches the folder; description fits
 // - every {baseDir}/... path a skill names exists in that skill
-// - the scan inventory is well formed
+// - the scan inventory and guide map are well formed
 // - no shipped file asks for remote rules, checks, or version messages
 const fs = require("fs");
 const path = require("path");
@@ -86,6 +86,14 @@ try {
   console.log(`OK: scan inventory (${inv.length} questions)`);
 } catch (e) {
   fail(`scan inventory: ${e.message}`);
+}
+
+try {
+  const guideMap = require(path.join(SKILLS, "appstorereject-scan/scripts/lib/guide-map.js"));
+  const guides = guideMap.loadGuideMap();
+  console.log(`OK: scan guide map (${Object.keys(guides).length} guides)`);
+} catch (e) {
+  fail(`scan guide map: ${e.message}`);
 }
 
 if (errors.length) {

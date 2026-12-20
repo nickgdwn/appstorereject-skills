@@ -90,7 +90,7 @@ const CAPABILITIES = { status: 200, text: JSON.stringify({ version: 1, inventory
 const GOOD_REPLY = {
   version: 1,
   findings: [
-    { checkId: "missing_privacy_manifest", guideline: "5.1.1", risk: "MED", slug: "guideline-511-privacy" },
+    { checkId: "missing_privacy_manifest", guideline: "5.1.1", risk: "MED", slug: "guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy" },
     { checkId: "account_deletion", guideline: "5.1.1(v)", risk: "HIGH", slug: null },
   ],
   evaluated: 7,
@@ -523,7 +523,9 @@ test("the report sorts findings, links guides, and builds a text-free completion
   assert.match(status, /^Incomplete scan:/);
   assert.deepEqual(out.findings.map((f) => f.risk), ["HIGH", "MED"]);
   assert.equal(out.findings[0].guide, null);
-  assert.equal(out.findings[1].guide, "https://appstorereject.com/rejections/apple/5.1.1/guideline-511-privacy");
+  // The canonical page: section "5" from the bundled map, not the guideline code.
+  assert.equal(out.findings[1].guide,
+    "https://appstorereject.com/rejections/apple/5/guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy");
   assert.equal(out.findingsTable.split("\n").length, 4);
   assert.match(out.findingsTable, /none yet/);
   assert.deepEqual(out.analyticsPayload, {
@@ -533,8 +535,95 @@ test("the report sorts findings, links guides, and builds a text-free completion
       { guidelineCode: "5.1.1", confidence: "medium", checkId: "missing_privacy_manifest", context: "" },
     ],
   });
-  const android = JSON.parse(report(saved, { "--platform": "android" }).stdout);
-  assert.match(android.findings[1].guide, /^https:\/\/appstorereject\.com\/rejections\/google\//);
+  // An Apple guide is never linked from an Android scan.
+  const android = JSON.parse(report(saved, { "--platform": "android", "--framework": "native_android" }).stdout);
+  assert.equal(android.findings[1].guide, null);
+  assert.match(android.findingsTable, /none yet/);
+  assert.doesNotMatch(android.findingsTable, /\]\(https:/);
+});
+
+test("the report links only reviewed guides, on the scanned store, at their canonical address", () => {
+  const map = require(path.join(SCAN, "scripts/lib/guide-map.js"));
+  const guides = map.loadGuideMap();
+  const GOOGLE = "permissions-policy-requesting-unnecessary-or-restricted-permissions";
+  const finding = (checkId, slug) => ({ checkId, guideline: "5.1.1", risk: "MED", slug });
+  const reply = {
+    version: 1,
+    findings: [
+      finding("excessive_permissions", GOOGLE),
+      finding("missing_privacy_manifest", "guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy"),
+      // A guide slug the map does not hold: the seeded "-2" form, a near miss and a withheld guide.
+      finding("background_location", "guideline-511-privacy-background-location-2"),
+      finding("excessive_background_modes", "guideline-511-privacy-background-location"),
+      finding("target_sdk_outdated", "app-quality-target-api-level-does-not-meet-requirements"),
+      finding("account_deletion", null),
+    ],
+    evaluated: 6,
+    unknown: 0,
+  };
+  const saved = writeJson({ ok: true, status: 200, endpoint: "scan-evaluate", result: reply });
+  const urls = {
+    ios: [null, "https://appstorereject.com/rejections/apple/5/guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy", null, null, null, null],
+    android: ["https://appstorereject.com/rejections/google/permissions%2Frestricted-permissions/" + GOOGLE,
+      null, null, null, null, null],
+  };
+  for (const [platform, framework] of [["ios", "native_ios"], ["android", "native_android"], ["ios", "expo_managed"],
+    ["android", "react_native_cli"], ["ios", "expo_bare"], ["android", "expo_bare"]]) {
+    const r = report(saved, { "--platform": platform, "--framework": framework });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.deepEqual(out.findings.map((f) => f.guide), urls[platform], `${framework}/${platform}`);
+    const links = [...out.findingsTable.matchAll(/\[guide\]\(([^)]+)\)/g)].map((m) => m[1]);
+    assert.deepEqual(links, urls[platform].filter(Boolean));
+    assert.equal((out.findingsTable.match(/none yet/g) || []).length, 5);
+  }
+  // The same lookups through the helper: unknown platforms and inherited names get nothing.
+  assert.equal(map.guideUrl(guides, "web", GOOGLE), null);
+  assert.equal(map.guideUrl(guides, "__proto__", GOOGLE), null);
+  assert.equal(map.guideUrl(guides, "android", "constructor"), null);
+  assert.equal(map.guideUrl(guides, "android", "toString"), null);
+  assert.equal(map.guideUrl(guides, "ios", undefined), null);
+  for (const [slug, g] of Object.entries(guides)) {
+    const url = map.guideUrl(guides, g.store === "apple" ? "ios" : "android", slug);
+    assert.equal(url, `https://appstorereject.com/rejections/${g.store}/${encodeURIComponent(g.section)}/${slug}`);
+    assert.equal(map.guideUrl(guides, g.store === "apple" ? "android" : "ios", slug), null, slug);
+  }
+});
+
+test("the bundled guide map holds only slugs, stores, sections and canonical paths", () => {
+  const map = require(path.join(SCAN, "scripts/lib/guide-map.js"));
+  const raw = fs.readFileSync(map.GUIDES_FILE, "utf8");
+  const doc = JSON.parse(raw);
+  assert.deepEqual(Object.keys(doc), ["version", "verifiedAt", "site", "guides"]);
+  // Nothing that ties a guide to a check, a fact or a rule.
+  assert.doesNotMatch(raw, /checkId|check_|facts?\b|predicate|rule/i);
+  const guides = map.loadGuideMap();
+  assert.equal(Object.keys(guides).length, Object.keys(doc.guides).length);
+  assert.ok(Object.values(guides).some((g) => g.store === "apple"));
+  assert.ok(Object.values(guides).some((g) => g.store === "google"));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "asr-guides-"));
+  const variant = (edit) => {
+    const copy = JSON.parse(raw);
+    edit(copy);
+    const file = path.join(dir, `${Math.random().toString(16).slice(2)}.json`);
+    fs.writeFileSync(file, JSON.stringify(copy));
+    return file;
+  };
+  const first = Object.keys(doc.guides)[0];
+  const bad = [
+    (d) => { d.version = 2; },
+    (d) => { d.site = "https://appstorereject.com.evil.test"; },
+    (d) => { d.checks = {}; },
+    (d) => { d.guides[first].store = "amazon"; },
+    (d) => { d.guides[first].section = "../x"; },
+    (d) => { d.guides[first].path = "/rejections/apple/x/" + first; },
+    (d) => { d.guides[first].redirect = "https://example.com"; },
+    (d) => { d.guides["Bad Slug"] = { ...d.guides[first] }; },
+  ];
+  for (const edit of bad) assert.throws(() => map.loadGuideMap(variant(edit)), String(edit));
+  assert.throws(() => map.loadGuideMap(path.join(dir, "missing.json")));
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test("the report refuses failed, tampered, or hand-made results", () => {
