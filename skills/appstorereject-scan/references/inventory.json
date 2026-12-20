@@ -285,14 +285,14 @@
   },
   {
     "id": "ios_plist_has_microphone_usage_description",
-    "question": "Does the native iOS project's Info.plist contain NSMicrophoneUsageDescription?",
+    "question": "Does the native iOS project's Info.plist contain an NSMicrophoneUsageDescription that says what the app uses the microphone for (not a generic text such as \"Allow (app name) to access your microphone\")?",
     "platforms": [
       "ios"
     ]
   },
   {
     "id": "expo_ios_has_microphone_usage_description",
-    "question": "Does the Expo config set NSMicrophoneUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "question": "Does the Expo config explicitly set an NSMicrophoneUsageDescription that says what the app uses the microphone for, under expo.ios.infoPlist or a config plugin option such as expo-camera's microphonePermission (not a plugin's generic default such as \"Allow (app name) to access your microphone\")?",
     "platforms": [
       "ios"
     ]
@@ -901,7 +901,7 @@
   },
   {
     "id": "expo_android_target_sdk_below_required",
-    "question": "Is the Expo build's Android target SDK below 36 (35 if only for Wear OS or Automotive, 34 if only for TV or XR), using expo-build-properties android.targetSdkVersion if set, else the Expo SDK default (36 for SDK 54 or newer, 35 for SDK 53), answering unknown if neither settles it?",
+    "question": "Is the Expo build's Android target SDK below 36 (35 if only for Wear OS or Automotive, 34 if only for TV or XR), using expo-build-properties android.targetSdkVersion if set, else the Expo SDK default (SDK 54+: 36; 53: 35; 50-52: 34; 49 or older: 33 or less), answering unknown if neither settles it?",
     "platforms": [
       "android"
     ]

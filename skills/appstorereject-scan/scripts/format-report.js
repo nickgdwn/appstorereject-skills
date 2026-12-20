@@ -104,6 +104,22 @@ function scanStatus(findings, evaluated, unknown) {
     `${evaluated === 1 ? "check" : "checks"}. This does not mean Apple or Google will approve the app.`;
 }
 
+// A fixed next step for an incomplete scan of an Expo iOS project. The result
+// gives only a count, so this names no check and claims no cause: it points to
+// one local step that shows what a project scan cannot read.
+const EXPO_IOS_UNSETTLED_NEXT_STEP =
+  "Next step you can take on your machine: in an Expo app, some of what the built iOS app ships, such as its " +
+  "privacy manifest, can be generated during the build. To see the privacy manifest the built app ships, " +
+  "archive it in Xcode (Product > Archive), then in the Organizer right-click the archive and choose " +
+  "Generate Privacy Report. This scan does not say which checks were unsettled, so this step may not settle them.";
+
+function nextStepFor(platform, framework, unknown) {
+  if (unknown > 0 && platform === "ios" && (framework === "expo_managed" || framework === "expo_bare")) {
+    return EXPO_IOS_UNSETTLED_NEXT_STEP;
+  }
+  return null;
+}
+
 function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
@@ -191,6 +207,8 @@ function main(argv) {
       complete: result.unknown === 0 && result.evaluated > 0,
       status: scanStatus(findings.length, result.evaluated, result.unknown),
     },
+    // A fixed local hint, or null: shown as is after the counts.
+    nextStep: nextStepFor(platform, args.framework, result.unknown),
     findingsTable,
     checkHelp,
     findings,

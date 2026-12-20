@@ -159,20 +159,41 @@ test("401 separates reviewer keys from the developer's own", async () => {
 // ---------------------------------------------------------------------------
 // The report
 
-function report(findings, { evaluated, unknown, platform = "ios" }) {
+function report(findings, { evaluated, unknown, platform = "ios", framework = "expo_managed" }) {
   const file = writeJson({
     ok: true, status: 200, endpoint: "scan-evaluate", result: { version: 1, findings, evaluated, unknown },
   });
   const r = spawnSync(process.execPath, [
     path.join(ROOT, "skills/appstorereject-scan/scripts/format-report.js"),
     "--result-file", file, "--scan-token", "tok_1", "--bundle-id", "com.example.app",
-    "--platform", platform, "--framework", "expo_managed",
+    "--platform", platform, "--framework", framework,
   ], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }
 
 const finding = (checkId) => ({ checkId, guideline: "2.1", risk: "MED", slug: null });
+
+test("an incomplete Expo iOS scan suggests one local step, without naming a check or a cause", () => {
+  const ids = JSON.parse(read("skills/appstorereject-scan/references/inventory.json")).map((q) => q.id);
+  const checkIds = ["missing_privacy_manifest", "undeclared_data_collection", "missing_purpose_strings"];
+  for (const framework of ["expo_managed", "expo_bare"]) {
+    const { nextStep } = report([], { evaluated: 5, unknown: 1, framework });
+    assert.equal(typeof nextStep, "string", framework);
+    assert.match(nextStep, /Xcode/);
+    assert.match(nextStep, /Generate Privacy Report/);
+    assert.match(nextStep, /does not say which checks were unsettled/);
+    assert.doesNotMatch(nextStep, /\bbecause\b|\bcaused\b|\bthe reason\b/i);
+    for (const id of [...checkIds, ...ids]) assert.ok(!nextStep.includes(id), `${framework} names ${id}`);
+    assert.doesNotMatch(nextStep, NO_CLEARANCE);
+  }
+  // No hint for a settled scan, for Android, or for an iOS project that is not Expo.
+  assert.equal(report([], { evaluated: 5, unknown: 0 }).nextStep, null);
+  assert.equal(report([], { evaluated: 5, unknown: 2, platform: "android" }).nextStep, null);
+  for (const framework of ["native_ios", "react_native_cli"]) {
+    assert.equal(report([], { evaluated: 5, unknown: 2, framework }).nextStep, null, framework);
+  }
+});
 const NO_CLEARANCE = /\b(passed|passes|ready to submit|will be approved|looks good|no issues|no risks)\b/i;
 
 test("a scan with unsettled checks is reported as incomplete", () => {
