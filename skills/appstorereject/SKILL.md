@@ -23,6 +23,8 @@ If a step needs a key and `status` reports `keyConfigured: false`, tell the deve
 > `node <absolute path to {baseDir}>/scripts/asr-client.js setup`
 > It asks for the key with hidden input and saves it to `~/.appstorereject/config.json`, readable only by you."
 
+If a call is refused with 401: with the developer's own account, they create a new key at https://appstorereject.com/settings/api-keys and run `setup` again. With a reviewer test key, tell them to contact the maintainer who gave it to them; never use a personal key instead.
+
 Fill in the absolute path to this skill's folder. The helper's `setup` refuses to run without a terminal, so you cannot run it for them. The helper reads the key only from that file. It no longer reads an `ASR_API_KEY` environment variable, so a developer who relied on one needs to run `setup` once.
 
 A free account allows 3 apps (distinct bundle IDs) and 12 scans per calendar month.

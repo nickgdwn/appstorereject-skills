@@ -90,7 +90,9 @@ The helper prints only `ok`, `status`, a fixed local `problem` on failure, and a
 
 Before it sends anything with the key, the helper checks, without the key, that App Store Reject uses the same questions as this skill. If not, it prints `ok: false` with `problem` starting `unsupported_service` and exits 7: no scan was started and none was used. Show that `problem`, run Step 8, and stop. Do not retry, and do not run a scan another way; the developer needs to update the skills.
 
-On failure, show `status` and `problem`, run Step 8, and stop. For 403, also show `result.limitReached`, `result.limit`, `result.used`, and `result.resetsAt` when present. For 401, point the developer to https://appstorereject.com/settings/api-keys and the `setup` command from Step 0.
+On failure, show `status` and `problem`, run Step 8, and stop. For 403, also show `result.limitReached`, `result.limit`, `result.used`, and `result.resetsAt` when present. For 401, see **Refused key** below.
+
+**Refused key (401, at any step).** With the developer's own account, point them to https://appstorereject.com/settings/api-keys and the `setup` command from Step 0. With a reviewer test key, tell them to contact the maintainer who gave it to them; never use a personal key instead, and do not suggest creating one.
 
 The scan token expires 1 hour after this call.
 
@@ -144,11 +146,11 @@ If it exits non-zero, tell the developer the result could not be used and skip t
 
 Read `<scanDir>/report.json`.
 
-1. Show `summary`: findings, high-risk findings, checks evaluated, and unknown answers. If any answers were `unknown`, say the checks that depend on them could not be evaluated.
-2. Show `findingsTable` as is. Each guide link opens that rejection's guide on appstorereject.com.
-3. For each finding, explain briefly, from its guideline code and your answers, why it may apply to this project, and where in the code it is relevant. Offer to look up a guide with the `appstorereject-resolve` skill or plan a fix; change no files unless the developer asks.
+1. Show `summary.status` as is, then the counts: findings, high-risk findings, checks evaluated, and unsettled checks (`unknownChecks`: checks that could not be settled, usually because an answer they depend on was `unknown`). The result does not say which checks those are, so do not guess.
+2. Show `findingsTable` as is. Each guide link opens that rejection's guide on appstorereject.com. Then show each `checkHelp` entry's `label` and `help` as is.
+3. For each finding, explain briefly, from its guideline code, its `checkHelp` entry, and your answers, why it may apply to this project, and where in the code it is relevant. Offer to look up a guide with the `appstorereject-resolve` skill or plan a fix; change no files unless the developer asks.
 
-If there are no findings, say the scan found nothing for the answered questions, and that this does not mean approval.
+If `summary.complete` is `false`, the scan is incomplete: never call the project clean, compliant, ready to submit, or likely to be approved, even with no findings. If there are no findings and the scan is complete, say only what `summary.status` says: it does not mean approval. The same holds when a scan is declined or fails: nothing was evaluated.
 
 ### 6a. iOS First-Submission Q&A
 

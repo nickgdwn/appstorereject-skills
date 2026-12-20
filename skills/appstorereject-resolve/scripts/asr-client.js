@@ -400,6 +400,30 @@ function shapeEvaluate(status, data) {
 
 const shapeNothing = () => undefined;
 
+// An outcome report has two replies: {received: true}, and the simulated one a
+// reviewer test account gets. Anything else shows nothing.
+const REPORT_RECEIVED = "App Store Reject received the report.";
+const REPORT_SIMULATED = "Simulated: this is a reviewer test account. The report was checked but not recorded, and no public count changed.";
+function shapeReport(status, data) {
+  if (status < 200 || status >= 300) return undefined;
+  if (data && Object.prototype.hasOwnProperty.call(data, "recorded")) {
+    exactKeys(data, ["received", "recorded", "reason"]);
+    if (data.received !== true || data.recorded !== false || data.reason !== "reviewer_test_account") {
+      throw new ShapeError("bad report reply");
+    }
+    return { simulated: true, recorded: false, message: REPORT_SIMULATED };
+  }
+  exactKeys(data, ["received"]);
+  if (data.received !== true) throw new ShapeError("bad report reply");
+  return { simulated: false, message: REPORT_RECEIVED };
+}
+
+const BAD_REPLY = "invalid_response: the API answered in an unexpected shape, so nothing from it is shown";
+
+// A refused key: the developer's own can be replaced; a reviewer's cannot.
+const REFUSED_KEY_ADVICE = `With your own account, create a new key at ${KEY_SETTINGS_URL} and save it with this helper's setup command. ` +
+  "With a reviewer test key, contact the maintainer who gave it to you and never use a personal key instead.";
+
 // Fixed, local explanations of HTTP failures. Server text is never shown: a
 // 400's error code only picks one of these messages when it is one we know.
 const KNOWN_400 = {
@@ -410,7 +434,7 @@ function problemFor(status, data) {
       typeof data.error === "string" && Object.prototype.hasOwnProperty.call(KNOWN_400, data.error)) {
     return KNOWN_400[data.error];
   }
-  if (status === 401) return "unauthorized: the API key is missing, wrong, or revoked";
+  if (status === 401) return `unauthorized: the API key is missing, wrong, expired, or revoked. ${REFUSED_KEY_ADVICE}`;
   if (status === 403) return "limit_reached: the app or monthly scan limit is used up";
   if (status === 404) return "not_found: the API does not offer this call";
   if (status === 409) return "evaluation_limit_reached: this scan's answers were already evaluated as many times as allowed. Start a new scan to evaluate again.";
@@ -489,7 +513,8 @@ const AUTHENTICATED = {
   },
   "rejection-report": {
     path: "/api/rejections/report",
-    describe: "Reports how a rejection ended. Resolved and appealed reports raise the guide's public sighting count.",
+    describe: "Sends how a rejection ended. A resolved or appealed report that names a guide can raise that guide's " +
+      "public sighting count. A report from a reviewer test account is simulated: it is checked and nothing is recorded.",
     body: {
       bundleId: [true, pattern(RX.bundleId)],
       guidelineCode: [true, pattern(RX.code)],
@@ -497,7 +522,8 @@ const AUTHENTICATED = {
       action: [true, oneOf("resolved", "appealed", "abandoned")],
       platform: [true, PLATFORM],
     },
-    respond: shapeNothing,
+    respond: shapeReport,
+    badReply: `${BAD_REPLY}. The report may or may not have been recorded. Do not send it again.`,
   },
 };
 
@@ -1133,7 +1159,7 @@ async function run(argv, io) {
         result = spec.respond(res.status, res.raw);
       } catch (e) {
         if (!(e instanceof ShapeError)) throw e;
-        const bad = { ok: false, status: res.status, endpoint, problem: "invalid_response: the API answered in an unexpected shape, so nothing from it is shown" };
+        const bad = { ok: false, status: res.status, endpoint, problem: spec.badReply || BAD_REPLY };
         if (outFile) writeWorkFile(outFile, JSON.stringify(bad, null, 2) + "\n");
         out(bad);
         return EXIT.http;
@@ -1147,7 +1173,7 @@ async function run(argv, io) {
       } else {
         out(shown);
       }
-      if (res.status === 401) err(`the API key was refused. The developer can create a new one at ${KEY_SETTINGS_URL}.`);
+      if (res.status === 401) err(`the API key was refused. ${REFUSED_KEY_ADVICE}`);
       return ok ? EXIT.ok : EXIT.http;
     }
 

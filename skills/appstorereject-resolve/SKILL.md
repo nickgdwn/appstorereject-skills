@@ -103,9 +103,9 @@ After the developer resolves, appeals, or abandons. This is optional and needs a
    ```bash
    node {baseDir}/scripts/asr-client.js send rejection-report --body-file <reportDir>/report-outcome.json --confirm <confirm code from the preview>
    ```
-   The helper prints only `ok`, `status`, and, on failure, a `problem` it wrote itself, never server text.
+   The helper prints only `ok`, `status`, on success a `result` with a `message` it wrote itself, and, on failure, a `problem` it wrote itself, never server text. Show `result.message` as it is. If `result.simulated` is `true` (a reviewer test account), say nothing was recorded. On `invalid_response`, do not send the report again. For 401: with the developer's own account, they create a new key at https://appstorereject.com/settings/api-keys and run `setup`; with a reviewer test key, they contact the maintainer who gave it to them, and never use a personal key instead.
 4. Delete the folder either way: `node {baseDir}/scripts/asr-client.js cleanup <reportDir>`.
 
-**Always include `rejectionSlug`** — use the slug you saved from Step 2's batch response. This attributes the report to the specific rejection on appstorereject.com (guideline codes alone are ambiguous because multiple rejections can share the same code). Resolved and appealed reports increment the rejection's public sighting count; abandoned reports are recorded for analytics only.
+**Always include `rejectionSlug`** — use the slug you saved from Step 2's batch response. This attributes the report to the specific rejection on appstorereject.com (guideline codes alone are ambiguous because multiple rejections can share the same code). A resolved or appealed report that names a guide can add to that guide's public sighting count; abandoned reports are recorded for analytics only. Reports from a reviewer test account are simulated and record nothing.
 
 Auto-detect the bundleId from the project (Info.plist, build.gradle, app.json). If not detectable, ask the developer.

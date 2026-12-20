@@ -122,9 +122,9 @@ It does **not** support Flutter or other frameworks. An Expo project counts as E
 - For a scan: bundle ID, platform, framework, scan type (first submission or update), and the scan token
 - The scan's answers: `yes`, `no`, or `unknown` for each question in [`inventory.json`](skills/appstorereject-scan/references/inventory.json) that applies to the platform. You see every answer before it is sent, and can change any to `unknown`.
 - If you choose to report the scan as completed: each finding's guideline code, check ID, and risk level. The API's field for the level is named `confidence`; the skills fill it with the check's risk level (HIGH as `high`, MED as `medium`, LOW as `low`), not with how certain the finding is, and the preview says so. Each finding's `context` is always empty: no text your agent wrote is sent.
-- When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. Resolved and appealed reports raise that guide's public sighting count.
+- When you report an outcome: bundle ID, guideline code, guide identifier, platform, and whether you resolved, appealed, or abandoned it. A resolved or appealed report that names a guide can raise that guide's public sighting count. A report from a reviewer test account is simulated: it is checked, nothing is recorded, and the helper says so.
 
-App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account. See the [privacy policy](https://appstorereject.com/privacy).
+App Store Reject also records usage analytics for completed scans and outcome reports, linked to your account (not for reviewer test accounts). See the [privacy policy](https://appstorereject.com/privacy).
 
 **Endpoints the helper calls.** The helper (`scripts/asr-client.js`) can call only these, all on `https://api.appstorereject.com`:
 
@@ -161,7 +161,7 @@ The scan and the outcome report also use temporary files outside your project: t
 ## Troubleshooting
 
 - **Messages:** when a call fails, the helper prints the HTTP status and a `problem` it wrote itself for that status, never text from the server.
-- **401 when scanning:** the API key is missing, wrong, or revoked. Create a new one and save it with `setup`. If you used to set `ASR_API_KEY`, see [Authentication](#authentication): the helper no longer reads it.
+- **401:** the API key is missing, wrong, expired, or revoked. With your own account, create a new one and save it with `setup`. If you used to set `ASR_API_KEY`, see [Authentication](#authentication): the helper no longer reads it. With a reviewer test key, contact the maintainer who gave it to you, and never use a personal key instead.
 - **`evaluation_limit_reached` (409):** this scan's answers were already evaluated as many times as a scan allows. Start a new scan; it uses one from your allowance.
 - **`invalid_scan_token`:** the scan is older than 1 hour, or its token does not match your account, platform, or bundle ID. Start a new scan.
 - **`invalid_response`:** the API's reply was not in the expected shape, so the helper showed nothing from it and the scan stopped. Update the skills and try again.
@@ -187,8 +187,9 @@ The scan and the outcome report also use temporary files outside your project: t
 
 ## Limitations
 
-- A scan covers only its questions and App Store Reject's checks. A clean report does not mean Apple or Google will approve your app.
-- Your AI agent answers the questions, so expect false positives and misses. Answers it cannot support with evidence are sent as `unknown`, and checks that depend on them are not evaluated. Review every finding and proposed change.
+- A scan covers only its questions and App Store Reject's checks. No findings does not mean Apple or Google will approve your app.
+- A scan with checks that could not be settled is incomplete, and is never a clean result. The report counts them but does not say which they are.
+- Your AI agent answers the questions, so expect false positives and misses. Answers it cannot support with evidence are sent as `unknown`, and a check they leave open is reported as unsettled. Review every finding and proposed change.
 - Several guides can share a guideline code, and a code lookup returns only one of them. Search by the wording of your rejection, then confirm the match.
 - Search covers Apple unless you pass `store=google`.
 - Guides and appeal drafts are starting points. Check them against the current Apple or Google guideline text.

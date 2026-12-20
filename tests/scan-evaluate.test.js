@@ -518,7 +518,9 @@ test("the report sorts findings, links guides, and builds a text-free completion
   const r = report(saved);
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.deepEqual(out.summary, { findings: 2, high: 1, checksEvaluated: 7, unknownAnswers: 1 });
+  const { status, ...counts } = out.summary;
+  assert.deepEqual(counts, { findings: 2, high: 1, checksEvaluated: 7, unknownChecks: 1, complete: false });
+  assert.match(status, /^Incomplete scan:/);
   assert.deepEqual(out.findings.map((f) => f.risk), ["HIGH", "MED"]);
   assert.equal(out.findings[0].guide, null);
   assert.equal(out.findings[1].guide, "https://appstorereject.com/rejections/apple/5.1.1/guideline-511-privacy");
