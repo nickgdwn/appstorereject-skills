@@ -640,6 +640,47 @@ function sanitize(value, depth = 0) {
 }
 
 // ---------------------------------------------------------------------------
+// Search and list results are summaries: older API deployments send whole
+// database rows, vectors included. rejection-detail and rejections-batch give
+// the full guide and are printed as they come.
+// ---------------------------------------------------------------------------
+
+const SUMMARY_ENDPOINTS = ["search", "rejections"];
+// The API's largest page, so a row is never dropped from behind a cursor.
+const MAX_SUMMARY_ROWS = 100;
+const SUMMARY_STRINGS = [
+  "slug", "title", "guidelineCode", "guidelineSection", "ruleset", "store",
+  "difficultyLevel", "riskLevel", "estimatedResolutionTime",
+];
+const MAX_SUMMARY_CHARS = 200;
+const MAX_DESCRIPTION_CHARS = 400;
+
+function clip(s, max) {
+  return s.length > max ? s.slice(0, max) + " […truncated]" : s;
+}
+
+function summarizeRow(row) {
+  const out = {};
+  for (const name of SUMMARY_STRINGS) {
+    if (typeof row[name] === "string") out[name] = clip(row[name], MAX_SUMMARY_CHARS);
+  }
+  if (typeof row.solutionCount === "number") out.solutionCount = row.solutionCount;
+  if (typeof row.description === "string") out.description = clip(row.description, MAX_DESCRIPTION_CHARS);
+  return out;
+}
+
+// Anything that is not a list reply (an error, say) is left as it is.
+function summarizeList(reply) {
+  if (!reply || !Array.isArray(reply.data)) return reply;
+  const out = {
+    data: reply.data.filter((row) => row && typeof row === "object").slice(0, MAX_SUMMARY_ROWS).map(summarizeRow),
+  };
+  if (typeof reply.isDone === "boolean") out.isDone = reply.isDone;
+  if (typeof reply.continueCursor === "string") out.continueCursor = reply.continueCursor;
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Key storage
 // ---------------------------------------------------------------------------
 
@@ -1077,7 +1118,8 @@ async function run(argv, io) {
       const reqPath = buildQuery(endpoint, args.params);
       const res = await request(io, { method: "GET", reqPath });
       const ok = res.status >= 200 && res.status < 300;
-      out({ ok, status: res.status, endpoint, untrusted: true, data: sanitize(res.data) });
+      const data = ok && SUMMARY_ENDPOINTS.includes(endpoint) ? summarizeList(res.data) : res.data;
+      out({ ok, status: res.status, endpoint, untrusted: true, data: sanitize(data) });
       return ok ? EXIT.ok : EXIT.http;
     }
 
