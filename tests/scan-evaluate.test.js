@@ -403,7 +403,7 @@ test("the inventory fingerprint is SHA-256 of the canonical JSON of the shipped 
   const canonical = JSON.stringify(SHIPPED.map((q) => ({ id: q.id, question: q.question, platforms: q.platforms })));
   assert.equal(SHIPPED_SHA256, require("crypto").createHash("sha256").update(canonical).digest("hex"));
   // The app's tests/scanCapabilities.test.ts pins the same value.
-  assert.equal(SHIPPED_SHA256, "04b7174647cb53fa521be21f6e7a4d68c2bd6226fbf9ff1720f88c0136d40b24");
+  assert.equal(SHIPPED_SHA256, "99163bab505cceea312542c641dae62eca9f8511202134798c8d73353f9bf337");
 });
 
 async function startScan(responses, client = scanClient) {

@@ -229,14 +229,14 @@
   },
   {
     "id": "ios_plist_has_camera_usage_description",
-    "question": "Does the native iOS project's Info.plist contain NSCameraUsageDescription?",
+    "question": "Does the native iOS project's Info.plist contain an NSCameraUsageDescription that says what the app uses the camera for (not a generic text such as \"Allow (app name) to access your camera\")?",
     "platforms": [
       "ios"
     ]
   },
   {
     "id": "expo_ios_has_camera_usage_description",
-    "question": "Does the Expo config set NSCameraUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "question": "Does the Expo config explicitly set an NSCameraUsageDescription that says what the app uses the camera for, under expo.ios.infoPlist or a config plugin option such as expo-camera's cameraPermission (not just a plugin's generic default such as \"Allow (app name) to access your camera\")?",
     "platforms": [
       "ios"
     ]
@@ -893,15 +893,15 @@
     ]
   },
   {
-    "id": "android_target_sdk_below_34",
-    "question": "Is targetSdkVersion (or targetSdk) in the native Android project's Gradle files or version catalog lower than 34?",
+    "id": "android_target_sdk_below_required",
+    "question": "Is targetSdkVersion (or targetSdk) in the native Android project's Gradle files or version catalog lower than 36, or for an app built only for Wear OS or Android Automotive OS lower than 35, or only for Android TV or Android XR lower than 34?",
     "platforms": [
       "android"
     ]
   },
   {
-    "id": "expo_android_target_sdk_below_34",
-    "question": "Does the Expo config set android.targetSdkVersion lower than 34 (including through expo-build-properties), or is the installed Expo SDK version 50 or older?",
+    "id": "expo_android_target_sdk_below_required",
+    "question": "Is the Expo build's Android target SDK below 36 (35 if only for Wear OS or Automotive, 34 if only for TV or XR), using expo-build-properties android.targetSdkVersion if set, else the Expo SDK default (36 for SDK 54 or newer, 35 for SDK 53), answering unknown if neither settles it?",
     "platforms": [
       "android"
     ]
@@ -1278,7 +1278,7 @@
   },
   {
     "id": "has_development_urls",
-    "question": "Does the app's source or config contain development URLs (for example localhost, 127.0.0.1, 0.0.0.0, 10.x, 192.168.x, 172.16.x, .local, .test or staging hosts)?",
+    "question": "Does the app's source or config contain development or reserved example URLs (for example localhost, 127.0.0.1, 0.0.0.0, 10.x, 192.168.x, 172.16.x, staging hosts, .local, .localhost, .test, .example, .invalid, or example.com, example.net or example.org)?",
     "platforms": [
       "ios",
       "android"
