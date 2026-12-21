@@ -8,6 +8,11 @@
       "section": "app-quality/broken-functionality",
       "path": "/rejections/google/app-quality%2Fbroken-functionality/app-quality-broken-functionality-crashes-wont-install-unresponsive"
     },
+    "app-quality-target-api-level-does-not-meet-requirements": {
+      "store": "google",
+      "section": "app-quality/target-api",
+      "path": "/rejections/google/app-quality%2Ftarget-api/app-quality-target-api-level-does-not-meet-requirements"
+    },
     "data-safety-incomplete-or-inaccurate-data-safety-form": {
       "store": "google",
       "section": "privacy-security/user-data",

@@ -93,7 +93,7 @@ A scan counts as soon as it starts, even if you stop before the end. Scanning iO
 
 ### Rate limits
 
-Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, sending its answers, completing it, and reporting an outcome allow 100 per minute for your account.
+Requests without a key allow 20 per minute per endpoint from one IP address. The skills never send a key with lookups, so search, browsing, and guide reads stay at that limit. Starting a scan, completing it, and reporting an outcome allow 100 per minute for your account. Sending a scan's answers for evaluation allows 20 per minute for your account.
 
 ## Supported projects
 

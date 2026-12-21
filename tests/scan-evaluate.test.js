@@ -546,16 +546,18 @@ test("the report links only reviewed guides, on the scanned store, at their cano
   const map = require(path.join(SCAN, "scripts/lib/guide-map.js"));
   const guides = map.loadGuideMap();
   const GOOGLE = "permissions-policy-requesting-unnecessary-or-restricted-permissions";
+  const TARGET_API = "app-quality-target-api-level-does-not-meet-requirements";
   const finding = (checkId, slug) => ({ checkId, guideline: "5.1.1", risk: "MED", slug });
   const reply = {
     version: 1,
     findings: [
       finding("excessive_permissions", GOOGLE),
       finding("missing_privacy_manifest", "guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy"),
-      // A guide slug the map does not hold: the seeded "-2" form, a near miss and a withheld guide.
+      // A guide slug the map does not hold: the seeded "-2" form and a near miss.
       finding("background_location", "guideline-511-privacy-background-location-2"),
       finding("excessive_background_modes", "guideline-511-privacy-background-location"),
-      finding("target_sdk_outdated", "app-quality-target-api-level-does-not-meet-requirements"),
+      // A Google-only guide: linked on Android, nothing on iOS.
+      finding("target_sdk_outdated", TARGET_API),
       finding("account_deletion", null),
     ],
     evaluated: 6,
@@ -565,7 +567,7 @@ test("the report links only reviewed guides, on the scanned store, at their cano
   const urls = {
     ios: [null, "https://appstorereject.com/rejections/apple/5/guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy", null, null, null, null],
     android: ["https://appstorereject.com/rejections/google/permissions%2Frestricted-permissions/" + GOOGLE,
-      null, null, null, null, null],
+      null, null, null, "https://appstorereject.com/rejections/google/app-quality%2Ftarget-api/" + TARGET_API, null],
   };
   for (const [platform, framework] of [["ios", "native_ios"], ["android", "native_android"], ["ios", "expo_managed"],
     ["android", "react_native_cli"], ["ios", "expo_bare"], ["android", "expo_bare"]]) {
@@ -575,7 +577,7 @@ test("the report links only reviewed guides, on the scanned store, at their cano
     assert.deepEqual(out.findings.map((f) => f.guide), urls[platform], `${framework}/${platform}`);
     const links = [...out.findingsTable.matchAll(/\[guide\]\(([^)]+)\)/g)].map((m) => m[1]);
     assert.deepEqual(links, urls[platform].filter(Boolean));
-    assert.equal((out.findingsTable.match(/none yet/g) || []).length, 5);
+    assert.equal((out.findingsTable.match(/none yet/g) || []).length, urls[platform].filter((u) => !u).length);
   }
   // The same lookups through the helper: unknown platforms and inherited names get nothing.
   assert.equal(map.guideUrl(guides, "web", GOOGLE), null);
