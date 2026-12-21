@@ -39,6 +39,11 @@ test("docs do not repeat outdated claims", () => {
     // The agent no longer handles the key.
     /can appear in your agent's context/i,
     /Manage API keys through the API/i,
+    // The scan no longer downloads checks, rules, or version messages.
+    /check definitions/i,
+    /downloading its checks/i,
+    /list of checks\. It is not in this repository/i,
+    /fall back to `curl`/i,
   ];
   for (const file of DOCS) {
     const text = read(file);
@@ -96,13 +101,17 @@ test("helpers carry an Expo bare project from detection to the report", () => {
     assert.equal(detected.bundleId, "com.example.bare");
     assert.deepEqual(detected.platforms, ["ios"]);
 
-    const findings = path.join(project, "findings.json");
-    fs.writeFileSync(findings, "[]");
+    const result = path.join(project, "result.json");
+    fs.writeFileSync(result, JSON.stringify({
+      ok: true, status: 200, endpoint: "scan-evaluate",
+      result: { version: 1, findings: [], evaluated: 3, unknown: 0 },
+    }));
     const report = runHelper("format-report.js", [
-      "--findings-file", findings,
-      "--framework", detected.framework,
+      "--result-file", result, "--scan-token", "tok_1", "--bundle-id", detected.bundleId,
+      "--platform", "ios", "--framework", detected.framework,
     ]);
-    assert.equal(report.analyticsPayload.framework, "react-native");
+    // The granular framework is sent as is.
+    assert.equal(report.analyticsPayload.framework, "expo_bare");
   } finally {
     fs.rmSync(project, { recursive: true, force: true });
   }
@@ -110,12 +119,25 @@ test("helpers carry an Expo bare project from detection to the report", () => {
 
 test("scan skill runs Expo bare through the normal flow", () => {
   const skill = read(SCAN);
-  const checks = skill.match(/^ *node [^\n]*asr-client\.js get scan-checks[^\n]*$/gm);
-  assert.equal(checks.length, 1, "expected one checks request");
-  assert.match(checks[0], /framework=<detected>/);
-  assert.match(checks[0], /scanToken=<token>/);
-  assert.ok(skill.indexOf(checks[0]) > skill.indexOf("send scan-start"));
+  const builds = skill.match(/^ *node [^\n]*inventory\.js build[^\n]*$/gm);
+  assert.equal(builds.length, 1, "expected one evaluate request build");
+  assert.match(builds[0], /--framework <framework from step 1>/);
+  assert.match(builds[0], /--scan-token <scanToken>/);
+  assert.ok(skill.indexOf(builds[0]) > skill.indexOf("send scan-start"));
+  assert.ok(skill.indexOf("send scan-evaluate") > skill.indexOf(builds[0]));
   assert.doesNotMatch(skill, /support-probe|Invalid scan token|framework must be one of/);
+  assert.match(skill, /Expo is detected before React Native/);
+});
+
+test("scan skill downloads no rules and has no fallback", () => {
+  const skill = read(SCAN);
+  assert.doesNotMatch(skill, /asr-client\.js get /, "the scan makes no lookups");
+  assert.match(skill, /\{baseDir\}\/references\/inventory\.json/);
+  assert.match(skill, /No fallback/);
+  assert.match(skill, /Never invent findings/);
+  for (const secret of [".env*", "*.p8", "*.keystore", "google-services.json", ".appstorereject/"]) {
+    assert.ok(skill.includes(`\`${secret}\``), `scan skill does not rule out ${secret}`);
+  }
 });
 
 test("scan skill still stops on unknown projects before using a scan", () => {
@@ -200,4 +222,70 @@ test("every skill's API helper calls the documented host", () => {
     const script = read(`skills/${skill}/scripts/asr-client.js`);
     assert.match(script, /const API_HOST = "api\.appstorereject\.com";/, skill);
   }
+});
+
+test("the skill validator passes: spec frontmatter, files, inventory, no remote rules", () => {
+  const out = execFileSync(process.execPath, [path.join(ROOT, "scripts/validate-skills.js")], { encoding: "utf8" });
+  assert.match(out, /All skills valid\./);
+});
+
+// Every shipped text file: docs, scripts, and templates (not vendored code).
+function shipped(dir = "skills") {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const file = `${dir}/${e.name}`;
+    if (e.isDirectory()) return e.name === "vendor" ? [] : shipped(file);
+    return /\.(md|js|json|tpl)$/.test(e.name) ? [file] : [];
+  });
+}
+
+test("nothing shipped asks for a sign-in or says one is saved", () => {
+  const stale = [
+    /paste credentials/i,
+    /how does a reviewer log ?in/i,
+    /credentials (in|inside) (app review )?notes/i,
+    /(login|sign-in|credentials) is stored/i,
+    /stored in that file in \*\*plain text\*\*/i,
+    /saved in plain text/i,
+    /throwaway test (account|login)/i,
+    /test credentials/i,
+  ];
+  // inventory.json holds the backend's questions about app code, not prompts.
+  for (const file of ["README.md", ...shipped().filter((f) => !f.endsWith("/references/inventory.json"))]) {
+    for (const claim of stale) assert.doesNotMatch(read(file), claim, `${file} still matches ${claim}`);
+  }
+});
+
+test("scan skill's notes step: consent, sign-in flag only, helpers only", () => {
+  const skill = read(SCAN);
+  assert.match(skill, /Never ask for, accept, repeat, or save a reviewer's or anyone's user name or password/);
+  assert.match(skill, /`\.appstorereject\/` only through its helpers/);
+  const step = skill.slice(skill.indexOf("### 6a."), skill.indexOf("### 7."));
+  assert.ok(step.indexOf("Shall I go ahead?") > -1);
+  assert.ok(step.indexOf("Shall I go ahead?") < step.indexOf("manage-memory.js read"), "consent comes too late");
+  for (const text of ["`login-required`", "`no-login-required`", "App Store Connect → App Review Information → Sign-In Information",
+    "`redacted`", "memory.md.bak", "memory.md.broken", "Exit `6`", "Exit `7`"]) {
+    assert.ok(step.includes(text), `Step 6a lacks ${text}`);
+  }
+  assert.match(step, /render-notes-draft\.js --project \.\/ --features-file <scanDir>\/recording-features\.json --out <scanDir>\/notes-draft\.txt\n/);
+  assert.doesNotMatch(step, /--memory-file|^ *> <scanDir>|notes-draft[^ \n]* *> /m);
+});
+
+test("the notes step runs for iOS first submissions only", () => {
+  const skill = read(SCAN);
+  const step = skill.slice(skill.indexOf("### 6a."), skill.indexOf("### 7."));
+  const gate = step.slice(0, step.indexOf("0. **Ask before saving anything.**"));
+  assert.match(gate, /^### 6a\. iOS First-Submission Q&A$/m);
+  assert.match(gate, /only when this scan's platform is `ios` and `scanType` is `first_submission`/);
+  assert.match(gate, /An Android scan or an update skips this step entirely/);
+  const readme = read("README.md");
+  assert.match(readme, /On an iOS first submission, the scan can prepare notes for App Review/);
+  assert.doesNotMatch(readme, /on a first submission/i, "README offers notes beyond iOS");
+});
+
+test("README describes the notes files and the sign-in rule", () => {
+  const readme = read("README.md");
+  assert.match(readme, /Sign-in details are never saved/);
+  assert.match(readme, /App Store Connect → App Review Information → Sign-In Information/);
+  assert.match(readme, /It asks first/);
+  assert.match(readme, /memory\.md\.bak` and `memory\.md\.broken/);
 });

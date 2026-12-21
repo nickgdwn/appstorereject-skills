@@ -1,7 +1,7 @@
 {
   "name": "appstorereject",
   "displayName": "App Store Reject",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Check iOS and Android apps for App Store and Google Play rejection risks before submission, and work through a rejection with guides, fix plans, and appeal drafts.",
   "author": {
     "name": "nickgdwn"

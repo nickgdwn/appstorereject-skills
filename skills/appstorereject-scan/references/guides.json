@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "verifiedAt": "2026-12-20",
+  "site": "https://appstorereject.com",
+  "guides": {
+    "app-quality-broken-functionality-crashes-wont-install-unresponsive": {
+      "store": "google",
+      "section": "app-quality/broken-functionality",
+      "path": "/rejections/google/app-quality%2Fbroken-functionality/app-quality-broken-functionality-crashes-wont-install-unresponsive"
+    },
+    "app-quality-target-api-level-does-not-meet-requirements": {
+      "store": "google",
+      "section": "app-quality/target-api",
+      "path": "/rejections/google/app-quality%2Ftarget-api/app-quality-target-api-level-does-not-meet-requirements"
+    },
+    "data-safety-incomplete-or-inaccurate-data-safety-form": {
+      "store": "google",
+      "section": "privacy-security/user-data",
+      "path": "/rejections/google/privacy-security%2Fuser-data/data-safety-incomplete-or-inaccurate-data-safety-form"
+    },
+    "guideline-12-safety-user-generated-content-missing-required-features": {
+      "store": "apple",
+      "section": "1",
+      "path": "/rejections/apple/1/guideline-12-safety-user-generated-content-missing-required-features"
+    },
+    "guideline-21-app-completeness-crashes-on-launch": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-crashes-on-launch"
+    },
+    "guideline-21-app-completeness-demo-account-not-working": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-demo-account-not-working"
+    },
+    "guideline-21-app-completeness-iap-products-not-found-in-binary": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-iap-products-not-found-in-binary"
+    },
+    "guideline-21-app-completeness-missing-app-icon": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-missing-app-icon"
+    },
+    "guideline-21-app-completeness-missing-launch-screen": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-missing-launch-screen"
+    },
+    "guideline-21-app-completeness-placeholder-content-still-present": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-21-app-completeness-placeholder-content-still-present"
+    },
+    "guideline-236-accurate-metadata-incorrect-age-rating": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-236-accurate-metadata-incorrect-age-rating"
+    },
+    "guideline-241-hardware-compatibility-iphone-app-does-not-run-on-ipad": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-241-hardware-compatibility-iphone-app-does-not-run-on-ipad"
+    },
+    "guideline-254-software-requirements-declaring-unused-background-modes": {
+      "store": "apple",
+      "section": "2",
+      "path": "/rejections/apple/2/guideline-254-software-requirements-declaring-unused-background-modes"
+    },
+    "guideline-311-in-app-purchase-missing-restore-purchases-button": {
+      "store": "apple",
+      "section": "3",
+      "path": "/rejections/apple/3/guideline-311-in-app-purchase-missing-restore-purchases-button"
+    },
+    "guideline-311-in-app-purchase-requirement": {
+      "store": "apple",
+      "section": "3",
+      "path": "/rejections/apple/3/guideline-311-in-app-purchase-requirement"
+    },
+    "guideline-312-subscriptions-calculated-pricing-more-prominent-than-billed-amount": {
+      "store": "apple",
+      "section": "3",
+      "path": "/rejections/apple/3/guideline-312-subscriptions-calculated-pricing-more-prominent-than-billed-amount"
+    },
+    "guideline-312-subscriptions-free-trial-transparency": {
+      "store": "apple",
+      "section": "3",
+      "path": "/rejections/apple/3/guideline-312-subscriptions-free-trial-transparency"
+    },
+    "guideline-312-subscriptions-missing-eula-or-terms-of-use-link": {
+      "store": "apple",
+      "section": "3",
+      "path": "/rejections/apple/3/guideline-312-subscriptions-missing-eula-or-terms-of-use-link"
+    },
+    "guideline-511-data-collection-and-storage-incomplete-privacy-manifest": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-data-collection-and-storage-incomplete-privacy-manifest"
+    },
+    "guideline-511-data-collection-and-storage-privacy-nutrition-label-mismatch": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-data-collection-and-storage-privacy-nutrition-label-mismatch"
+    },
+    "guideline-511-privacy-att-framework-without-tracking-usage-description": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-att-framework-without-tracking-usage-description"
+    },
+    "guideline-511-privacy-background-location-without-proper-configuration": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-background-location-without-proper-configuration"
+    },
+    "guideline-511-privacy-excessive-or-unused-permission-declarations": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-excessive-or-unused-permission-declarations"
+    },
+    "guideline-511-privacy-healthkit-without-required-descriptions": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-healthkit-without-required-descriptions"
+    },
+    "guideline-511-privacy-insufficient-purpose-strings": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-insufficient-purpose-strings"
+    },
+    "guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511-privacy-missing-privacy-manifest-privacyinfoxcprivacy"
+    },
+    "guideline-511i-privacy-missing-privacy-policy": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-511i-privacy-missing-privacy-policy"
+    },
+    "guideline-52x-legal-missing-export-compliance-declaration": {
+      "store": "apple",
+      "section": "5",
+      "path": "/rejections/apple/5/guideline-52x-legal-missing-export-compliance-declaration"
+    },
+    "permissions-background-location-access-not-approved": {
+      "store": "google",
+      "section": "permissions/background-location",
+      "path": "/rejections/google/permissions%2Fbackground-location/permissions-background-location-access-not-approved"
+    },
+    "permissions-policy-requesting-unnecessary-or-restricted-permissions": {
+      "store": "google",
+      "section": "permissions/restricted-permissions",
+      "path": "/rejections/google/permissions%2Frestricted-permissions/permissions-policy-requesting-unnecessary-or-restricted-permissions"
+    },
+    "subscriptions-unclear-pricing-or-missing-cancellation-disclosure": {
+      "store": "google",
+      "section": "monetization/subscriptions",
+      "path": "/rejections/google/monetization%2Fsubscriptions/subscriptions-unclear-pricing-or-missing-cancellation-disclosure"
+    },
+    "user-generated-content-missing-moderation-reporting-or-blocking-systems": {
+      "store": "google",
+      "section": "content/user-generated-content",
+      "path": "/rejections/google/content%2Fuser-generated-content/user-generated-content-missing-moderation-reporting-or-blocking-systems"
+    }
+  }
+}

@@ -58,19 +58,25 @@ if (!validated.ok) {
 }
 const PROJECT = validated.resolved;
 
-function readJsonSafe(p) {
-  try {
-    return JSON.parse(fs.readFileSync(p, "utf8"));
-  } catch {
-    return null;
-  }
-}
+// Reads only regular files (never through a link) under a size cap, so a
+// project cannot point this script at secrets or huge files elsewhere.
+const MAX_READ_BYTES = 512 * 1024;
 
 function readTextSafe(p) {
   try {
+    const st = fs.lstatSync(p);
+    if (!st.isFile() || st.size > MAX_READ_BYTES) return "";
     return fs.readFileSync(p, "utf8");
   } catch {
     return "";
+  }
+}
+
+function readJsonSafe(p) {
+  try {
+    return JSON.parse(readTextSafe(p));
+  } catch {
+    return null;
   }
 }
 
@@ -149,7 +155,7 @@ function findFirstFile(filename, maxDepth = 3) {
     for (const e of entries) {
       const full = path.join(dir, e.name);
       if (e.isFile() && e.name === filename) return full;
-      if (e.isDirectory() && depth < maxDepth && e.name !== "node_modules") {
+      if (e.isDirectory() && depth < maxDepth && e.name !== "node_modules" && !e.name.startsWith(".")) {
         queue.push({ dir: full, depth: depth + 1 });
       }
     }
@@ -188,7 +194,7 @@ function findRouteSegment(rootDir, segmentName, maxDepth) {
       const full = path.join(dir, e.name);
       const baseName = e.name.replace(/\.(tsx?|jsx?)$/, "");
       if (baseName === segmentName) return full;
-      if (e.isDirectory() && depth < maxDepth && e.name !== "node_modules") {
+      if (e.isDirectory() && depth < maxDepth && e.name !== "node_modules" && !e.name.startsWith(".")) {
         queue.push({ dir: full, depth: depth + 1 });
       }
     }

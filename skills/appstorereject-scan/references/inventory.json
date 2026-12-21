@@ -1,0 +1,1462 @@
+[
+  {
+    "id": "ios_native_folder_generated",
+    "question": "Is the project's ios/ folder missing or listed in .gitignore, so that a build generates it (for example with expo prebuild)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "android_native_folder_generated",
+    "question": "Is the project's android/ folder missing or listed in .gitignore, so that a build generates it (for example with expo prebuild)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "ios_privacy_manifest_present",
+    "question": "Does the native iOS project contain a PrivacyInfo.xcprivacy file that the Xcode project file (project.pbxproj) references?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_privacy_manifest_lists_api_types",
+    "question": "Does the native iOS project's PrivacyInfo.xcprivacy contain at least one entry under NSPrivacyAccessedAPITypes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_privacy_manifest_lists_collected_data",
+    "question": "Does the native iOS project's PrivacyInfo.xcprivacy contain at least one entry under NSPrivacyCollectedDataTypes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_privacy_manifest_tracking_enabled",
+    "question": "Does the native iOS project's PrivacyInfo.xcprivacy set NSPrivacyTracking to true?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_privacy_manifest_lists_api_types",
+    "question": "Does the Expo config set expo.ios.privacyManifests with at least one NSPrivacyAccessedAPITypes entry?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_privacy_manifest_lists_collected_data",
+    "question": "Does the Expo config set expo.ios.privacyManifests with at least one NSPrivacyCollectedDataTypes entry?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "uses_tracking_api",
+    "question": "Does the app's source or dependency list use advertising-identifier or tracking-authorization APIs (for example AppTrackingTransparency, AdSupport, ASIdentifierManager, AdvertisingIdClient, expo-tracking-transparency or react-native-tracking-transparency)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_camera",
+    "question": "Does the app's source or dependency list use the camera (for example AVCaptureSession, a UIImagePickerController camera source, CameraX, Camera2, expo-camera, expo-image-picker camera capture or react-native-vision-camera)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_photo_library",
+    "question": "Does the app's source or dependency list read or save to the photo library or device media (for example PHPhotoLibrary, PHAsset, UIImageWriteToSavedPhotosAlbum, MediaStore images, expo-media-library, expo-image-picker library selection or @react-native-camera-roll/camera-roll)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_location",
+    "question": "Does the app's source or dependency list request device location (for example CLLocationManager, FusedLocationProviderClient, LocationManager, expo-location or react-native-geolocation-service)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "receives_location_in_background",
+    "question": "Does the app's source receive location updates while in the background (for example allowsBackgroundLocationUpdates, startMonitoringSignificantLocationChanges, an expo-task-manager location task, react-native-background-geolocation, or a runtime request for ACCESS_BACKGROUND_LOCATION)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_microphone",
+    "question": "Does the app's source or dependency list record audio (for example AVAudioRecorder, AVAudioSession record category, AudioRecord, MediaRecorder, or recording through expo-av or expo-audio)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_contacts",
+    "question": "Does the app's source or dependency list read device contacts (for example CNContactStore, ABAddressBook, ContactsContract, expo-contacts or react-native-contacts)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "writes_contacts",
+    "question": "Does the app's source create, change or delete device contacts?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "contacts_requests_all_fields",
+    "question": "Does the code that reads contacts request every contact field (for example Contacts.Fields.All, all CNContact keys, or a query without a column projection)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_calendars",
+    "question": "Does the app's source or dependency list read or write calendar events (for example EKEventStore, CalendarContract or expo-calendar)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_bluetooth",
+    "question": "Does the app's source or dependency list use Bluetooth (for example CBCentralManager, CBPeripheralManager, BluetoothAdapter, BluetoothLeScanner or react-native-ble-plx)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_biometric_auth",
+    "question": "Does the app's source or dependency list use biometric authentication (for example LAContext evaluatePolicy, expo-local-authentication or react-native-biometrics)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "uses_health_data",
+    "question": "Does the app's source or dependency list read or write health data (for example HKHealthStore, react-native-health, react-native-healthkit, Health Connect or Google Fit)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_phone_state",
+    "question": "Does the app's source read phone state or identifiers (for example TelephonyManager, getDeviceId, getLine1Number)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "uses_call_log_or_sms",
+    "question": "Does the app's source read the call log or SMS messages (for example CallLog.Calls, SmsManager or an SMS content provider query)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "uses_overlay_window",
+    "question": "Does the app's source draw over other apps (for example a TYPE_APPLICATION_OVERLAY window or Settings.canDrawOverlays)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "plays_background_audio",
+    "question": "Does the app play audio that continues in the background (for example a media player with a playback audio session, react-native-track-player or expo-av background playback)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "uses_background_tasks",
+    "question": "Does the app's source schedule background refresh or processing work (for example BGAppRefreshTask, BGProcessingTask, setMinimumBackgroundFetchInterval, expo-background-fetch or react-native-background-fetch)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "handles_push_notifications",
+    "question": "Does the app's source register for or handle remote push notifications (for example registerForRemoteNotifications, expo-notifications, @react-native-firebase/messaging or OneSignal)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "uses_voip",
+    "question": "Does the app's source use VoIP calling (for example PushKit, CallKit or react-native-callkeep)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "starts_foreground_service",
+    "question": "Does the app's source start a foreground service (for example startForeground or startForegroundService)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "ios_plist_has_tracking_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSUserTrackingUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_tracking_usage_description",
+    "question": "Does the Expo config set NSUserTrackingUsageDescription under expo.ios.infoPlist or through the expo-tracking-transparency config plugin?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_camera_usage_description",
+    "question": "Does the native iOS project's Info.plist contain an NSCameraUsageDescription that says what the app uses the camera for (not a generic text such as \"Allow (app name) to access your camera\")?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_camera_usage_description",
+    "question": "Does the Expo config explicitly set an NSCameraUsageDescription that says what the app uses the camera for, under expo.ios.infoPlist or a config plugin option such as expo-camera's cameraPermission (not just a plugin's generic default such as \"Allow (app name) to access your camera\")?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_photo_library_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSPhotoLibraryUsageDescription or NSPhotoLibraryAddUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_photo_library_usage_description",
+    "question": "Does the Expo config set NSPhotoLibraryUsageDescription or NSPhotoLibraryAddUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_location_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSLocationWhenInUseUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_location_usage_description",
+    "question": "Does the Expo config set NSLocationWhenInUseUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_location_always_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSLocationAlwaysAndWhenInUseUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_location_always_usage_description",
+    "question": "Does the Expo config set NSLocationAlwaysAndWhenInUseUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_microphone_usage_description",
+    "question": "Does the native iOS project's Info.plist contain an NSMicrophoneUsageDescription that says what the app uses the microphone for (not a generic text such as \"Allow (app name) to access your microphone\")?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_microphone_usage_description",
+    "question": "Does the Expo config explicitly set an NSMicrophoneUsageDescription that says what the app uses the microphone for, under expo.ios.infoPlist or a config plugin option such as expo-camera's microphonePermission (not a plugin's generic default such as \"Allow (app name) to access your microphone\")?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_contacts_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSContactsUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_contacts_usage_description",
+    "question": "Does the Expo config set NSContactsUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_calendars_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSCalendarsUsageDescription (or NSCalendarsFullAccessUsageDescription)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_calendars_usage_description",
+    "question": "Does the Expo config set NSCalendarsUsageDescription (or NSCalendarsFullAccessUsageDescription) under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_bluetooth_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSBluetoothAlwaysUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_bluetooth_usage_description",
+    "question": "Does the Expo config set NSBluetoothAlwaysUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_face_id_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSFaceIDUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_face_id_usage_description",
+    "question": "Does the Expo config set NSFaceIDUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_health_share_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSHealthShareUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_health_share_usage_description",
+    "question": "Does the Expo config set NSHealthShareUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_has_health_update_usage_description",
+    "question": "Does the native iOS project's Info.plist contain NSHealthUpdateUsageDescription?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_has_health_update_usage_description",
+    "question": "Does the Expo config set NSHealthUpdateUsageDescription under expo.ios.infoPlist or through a config plugin option?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_entitlements_include_healthkit",
+    "question": "Does an .entitlements file in the native iOS project contain com.apple.developer.healthkit?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_entitlements_include_healthkit",
+    "question": "Does the Expo config set com.apple.developer.healthkit under expo.ios.entitlements or through a config plugin?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_location",
+    "question": "Does the native iOS project's Info.plist list location in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_location",
+    "question": "Does the Expo config list location in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_audio",
+    "question": "Does the native iOS project's Info.plist list audio in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_audio",
+    "question": "Does the Expo config list audio in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_fetch_or_processing",
+    "question": "Does the native iOS project's Info.plist list fetch or processing in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_fetch_or_processing",
+    "question": "Does the Expo config list fetch or processing in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_remote_notification",
+    "question": "Does the native iOS project's Info.plist list remote-notification in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_remote_notification",
+    "question": "Does the Expo config list remote-notification in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_voip",
+    "question": "Does the native iOS project's Info.plist list voip in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_voip",
+    "question": "Does the Expo config list voip in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_background_mode_bluetooth",
+    "question": "Does the native iOS project's Info.plist list bluetooth-central or bluetooth-peripheral in UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_background_mode_bluetooth",
+    "question": "Does the Expo config list bluetooth-central or bluetooth-peripheral in expo.ios.infoPlist.UIBackgroundModes?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_sets_encryption_declaration",
+    "question": "Does the native iOS project's Info.plist contain ITSAppUsesNonExemptEncryption?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_sets_encryption_declaration",
+    "question": "Does the Expo config set ITSAppUsesNonExemptEncryption under expo.ios.infoPlist (or expo.ios.config.usesNonExemptEncryption)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_plist_forces_light_appearance",
+    "question": "Does the native iOS project's Info.plist set UIUserInterfaceStyle to Light?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_project_supports_ipad",
+    "question": "Does the native iOS project include iPad in TARGETED_DEVICE_FAMILY or UIDeviceFamily (value 2)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_supports_tablet",
+    "question": "Does the Expo config set expo.ios.supportsTablet to true?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_project_excludes_arm64",
+    "question": "Does the native iOS project (project.pbxproj or a Podfile post_install block) put arm64 in EXCLUDED_ARCHS for any SDK, or set ARCHS or VALID_ARCHS without arm64?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_eas_overrides_excluded_archs",
+    "question": "Does eas.json set EXCLUDED_ARCHS in a build profile's env?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_app_icon_set_complete",
+    "question": "Does the native iOS project have an AppIcon.appiconset whose Contents.json names image files that exist, including a 1024x1024 icon?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_icon_valid",
+    "question": "Does the Expo config's iOS icon (expo.ios.icon, or expo.icon) point to an image file that exists in the project and is not the default Expo template icon?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_launch_screen_configured",
+    "question": "Does the native iOS project configure a launch screen (a launch storyboard or xib named by UILaunchStoryboardName, or a UILaunchScreen dictionary in Info.plist)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_app_name_contains_prerelease_terms",
+    "question": "Do CFBundleDisplayName, CFBundleName, PRODUCT_NAME or the marketing version in the native iOS project contain beta, alpha, test, debug, dev, staging, internal or canary?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_bundle_id_is_template_default",
+    "question": "Does the native iOS project's bundle identifier contain com.example, com.yourcompany, com.anonymous or org.reactjs.native.example?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_bundle_id_is_template_default",
+    "question": "Does the Expo config's expo.ios.bundleIdentifier contain com.example, com.yourcompany or com.anonymous?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_bundle_id_set",
+    "question": "Does the Expo config set expo.ios.bundleIdentifier?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_google_services_file_present",
+    "question": "Does the native iOS project contain a GoogleService-Info.plist file?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "expo_ios_google_services_file_present",
+    "question": "Does the Expo config set expo.ios.googleServicesFile to a file that exists in the project?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_podfile_lock_missing",
+    "question": "Does the native iOS project have a Podfile but no Podfile.lock?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "ios_ats_allows_development_domains",
+    "question": "Does the native iOS project's Info.plist list localhost, private IP addresses or development hosts under NSAppTransportSecurity exception domains?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "storekit_config_present",
+    "question": "Does the project contain a StoreKit configuration file (*.storekit)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "storekit_config_covers_source_product_ids",
+    "question": "Does every in-app purchase product identifier hard-coded in the app's source appear in the project's StoreKit configuration file?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_ad_id",
+    "question": "Does the native Android project's AndroidManifest.xml declare the com.google.android.gms.permission.AD_ID permission?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_ad_id",
+    "question": "Does the Expo config's expo.android.permissions list include com.google.android.gms.permission.AD_ID?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_camera",
+    "question": "Does the native Android project's AndroidManifest.xml declare the CAMERA permission?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_camera",
+    "question": "Does the Expo config's expo.android.permissions list include CAMERA?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_read_media_images",
+    "question": "Does the native Android project's AndroidManifest.xml declare READ_MEDIA_IMAGES or READ_MEDIA_VIDEO?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_read_media_images",
+    "question": "Does the Expo config's expo.android.permissions list include READ_MEDIA_IMAGES or READ_MEDIA_VIDEO?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_location",
+    "question": "Does the native Android project's AndroidManifest.xml declare ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_location",
+    "question": "Does the Expo config's expo.android.permissions list include ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_fine_location",
+    "question": "Does the native Android project's AndroidManifest.xml declare ACCESS_FINE_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_fine_location",
+    "question": "Does the Expo config's expo.android.permissions list include ACCESS_FINE_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_location_in_background",
+    "question": "Does the native Android project's AndroidManifest.xml declare ACCESS_BACKGROUND_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_location_in_background",
+    "question": "Does the Expo config's expo.android.permissions list include ACCESS_BACKGROUND_LOCATION?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_record_audio",
+    "question": "Does the native Android project's AndroidManifest.xml declare RECORD_AUDIO?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_record_audio",
+    "question": "Does the Expo config's expo.android.permissions list include RECORD_AUDIO?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_read_contacts",
+    "question": "Does the native Android project's AndroidManifest.xml declare READ_CONTACTS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_read_contacts",
+    "question": "Does the Expo config's expo.android.permissions list include READ_CONTACTS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_write_contacts",
+    "question": "Does the native Android project's AndroidManifest.xml declare WRITE_CONTACTS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_write_contacts",
+    "question": "Does the Expo config's expo.android.permissions list include WRITE_CONTACTS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_calendar",
+    "question": "Does the native Android project's AndroidManifest.xml declare READ_CALENDAR or WRITE_CALENDAR?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_calendar",
+    "question": "Does the Expo config's expo.android.permissions list include READ_CALENDAR or WRITE_CALENDAR?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_bluetooth",
+    "question": "Does the native Android project's AndroidManifest.xml declare BLUETOOTH_CONNECT or BLUETOOTH_SCAN?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_bluetooth",
+    "question": "Does the Expo config's expo.android.permissions list include BLUETOOTH_CONNECT or BLUETOOTH_SCAN?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_health_permissions",
+    "question": "Does the native Android project's AndroidManifest.xml declare any android.permission.health.* permission?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_health",
+    "question": "Does the Expo config's expo.android.permissions list include any android.permission.health.* permission?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_phone_state",
+    "question": "Does the native Android project's AndroidManifest.xml declare READ_PHONE_STATE?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_phone_state",
+    "question": "Does the Expo config's expo.android.permissions list include READ_PHONE_STATE?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_call_log_or_sms",
+    "question": "Does the native Android project's AndroidManifest.xml declare READ_CALL_LOG, READ_SMS or RECEIVE_SMS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_call_log_or_sms",
+    "question": "Does the Expo config's expo.android.permissions list include READ_CALL_LOG, READ_SMS or RECEIVE_SMS?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_overlay_window",
+    "question": "Does the native Android project's AndroidManifest.xml declare SYSTEM_ALERT_WINDOW?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_overlay_window",
+    "question": "Does the Expo config's expo.android.permissions list include SYSTEM_ALERT_WINDOW?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_write_external_storage",
+    "question": "Does the native Android project's AndroidManifest.xml declare WRITE_EXTERNAL_STORAGE without a maxSdkVersion of 28 or lower?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_permissions_include_write_external_storage",
+    "question": "Does the Expo config's expo.android.permissions list include WRITE_EXTERNAL_STORAGE?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_declares_foreground_service",
+    "question": "Does the native Android project's AndroidManifest.xml declare FOREGROUND_SERVICE or a <service> with foregroundServiceType?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_has_privacy_policy_metadata",
+    "question": "Does the native Android project's AndroidManifest.xml contain a <meta-data> entry for a privacy policy URL?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_has_data_extraction_rules",
+    "question": "Does the native Android project set android:dataExtractionRules or android:fullBackupContent, or contain data_extraction_rules.xml or backup_rules.xml under res/xml/?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_has_data_safety_file",
+    "question": "Does the repository contain a Google Play Data Safety declaration file (for example a data_safety form export)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_release_build_debuggable",
+    "question": "Does the release build type in the native Android project's app Gradle file set debuggable to true?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_release_signing_config_missing",
+    "question": "Does the release build type in the native Android project's app Gradle file lack a signingConfig?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_eas_production_is_development_build",
+    "question": "Does eas.json's production profile build an APK, set developmentClient to true or extend the development profile, or does the Expo config set expo.android.debuggable to true?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_target_sdk_below_required",
+    "question": "Is targetSdkVersion (or targetSdk) in the native Android project's Gradle files or version catalog lower than 36, or for an app built only for Wear OS or Android Automotive OS lower than 35, or only for Android TV or Android XR lower than 34?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_target_sdk_below_required",
+    "question": "Is the Expo build's Android target SDK below 36 (35 if only for Wear OS or Automotive, 34 if only for TV or XR), using expo-build-properties android.targetSdkVersion if set, else the Expo SDK default (SDK 54+: 36; 53: 35; 50-52: 34; 49 or older: 33 or less), answering unknown if neither settles it?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_abi_filters_exclude_arm64",
+    "question": "Does the native Android project's Gradle configuration set abiFilters that do not include arm64-v8a?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_billing_library_below_6",
+    "question": "Does the Gradle configuration (including version catalogs and the react-native-iap Android Gradle file) resolve com.android.billingclient:billing or billing-ktx to a version below 6.0.0?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_uses_sku_details_api",
+    "question": "Does the app's source call querySkuDetailsAsync, use the SkuDetails class or call setSkuDetails?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "react_native_iap_below_12",
+    "question": "Does package.json depend on react-native-iap at a version below 12?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_acknowledges_purchases",
+    "question": "Does the app's billing code acknowledge or finish purchases (for example acknowledgePurchase, consumeAsync or react-native-iap finishTransaction)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_launcher_icon_present",
+    "question": "Does the native Android project have the launcher icon that android:icon references (ic_launcher PNGs in the mipmap density folders, or an adaptive icon XML)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_icon_valid",
+    "question": "Does the Expo config's Android icon (expo.android.adaptiveIcon.foregroundImage, or expo.icon) point to an image file that exists in the project and is not the default Expo template icon?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_splash_screen_configured",
+    "question": "Does the native Android project define a launch or splash screen (a windowBackground or windowSplashScreen* theme attribute, or the SplashScreen API)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_app_name_contains_prerelease_terms",
+    "question": "Do the app_name string, android:label or versionName in the native Android project contain beta, alpha, test, debug, dev, staging, internal or canary?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_application_id_is_template_default",
+    "question": "Does the native Android project's applicationId contain com.example, com.yourcompany or com.anonymous, or is app_name a template default?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_package_is_template_default",
+    "question": "Does the Expo config's expo.android.package contain com.example, com.yourcompany or com.anonymous?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_package_set",
+    "question": "Does the Expo config set expo.android.package?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_google_services_file_present",
+    "question": "Does the native Android project contain a google-services.json file in the app module?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_android_google_services_file_present",
+    "question": "Does the Expo config set expo.android.googleServicesFile to a file that exists in the project?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_manifest_launch_config_broken",
+    "question": "Does the native Android project's AndroidManifest.xml lack an activity with a MAIN/LAUNCHER intent filter, or name an application or activity class that does not exist in the source?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_network_config_allows_development_domains",
+    "question": "Does the native Android project's network_security_config.xml list localhost, private IP addresses or development hosts?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_forces_light_appearance",
+    "question": "Does the native Android project force a light appearance (an app theme that does not extend a DayNight theme, AppCompatDelegate.MODE_NIGHT_NO, or forceDarkAllowed set to false)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_supports_tablets",
+    "question": "Can the Android app be installed on tablets (no <compatible-screens> or <supports-screens> entry that excludes large screens)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_ui_copies_ios_patterns",
+    "question": "Does the Android UI copy iOS-specific patterns (for example an iOS-style back chevron, UISwitch-style toggles or an iOS-style bottom tab bar with SF Symbols)?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "android_enables_strict_mode",
+    "question": "Does the app's source call StrictMode.setThreadPolicy or StrictMode.setVmPolicy outside a BuildConfig.DEBUG check?",
+    "platforms": [
+      "android"
+    ]
+  },
+  {
+    "id": "expo_splash_configured",
+    "question": "Does the Expo config set a splash image that exists in the project (expo.splash, a platform splash, or the expo-splash-screen config plugin)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "expo_app_name_contains_prerelease_terms",
+    "question": "Do the Expo config's expo.name, expo.slug or expo.version contain beta, alpha, test, debug, dev, staging, internal or canary?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "expo_config_has_template_defaults",
+    "question": "Does the Expo config keep template defaults (a slug or name of my-app or containing example, template or starter; an empty or default description; scheme myapp; or the template icon or splash image)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "expo_slug_set",
+    "question": "Does the Expo config set expo.slug?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "expo_plugin_missing_for_native_module",
+    "question": "Is an installed native module that documents a required config plugin missing from the Expo config's plugins list?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "expo_forces_light_appearance",
+    "question": "Does the Expo config set userInterfaceStyle (top level or per platform) to light?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "sends_user_data_to_server",
+    "question": "Does the app's source send user-related data to a remote server (for example POST requests whose bodies include email, name, phone, user ID or device ID)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_analytics_or_crash_reporting_sdk",
+    "question": "Does the dependency list include an analytics, attribution or crash-reporting SDK (for example Firebase Analytics, Crashlytics, Sentry, Bugsnag, Amplitude, Mixpanel, AppsFlyer or Adjust)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_required_reason_api_sdk",
+    "question": "Does the dependency list include Firebase, the Facebook SDK, Google Mobile Ads, Amplitude, Mixpanel or OneSignal?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "contacts_sent_to_server",
+    "question": "Does the app send contact records read from the device to a remote server?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_privacy_policy_url",
+    "question": "Does the app's source, string resources or config (including the Expo config and eas.json) contain a URL to a privacy policy?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_external_payment",
+    "question": "Does the app's source, resources or dependency list reference an external payment provider or checkout (for example Stripe, PayPal, Braintree, Venmo, Gumroad, Lemon Squeezy, Paddle, Chargebee, Recurly or a checkout or payment-intent URL), or text sending users to pay on a website?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_premium_feature_indicators",
+    "question": "Does the app's source contain premium or paid-feature UI or state (for example isPremium, isPro, hasSubscription, Upgrade, Go Pro, Unlock or Subscribe)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_store_purchase_api",
+    "question": "Does the app use the platform's in-app purchase system (for example StoreKit, Google Play Billing, RevenueCat, react-native-iap or expo-in-app-purchases)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_hardcoded_product_ids",
+    "question": "Does the app's source contain hard-coded in-app purchase product identifiers?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "offers_subscriptions",
+    "question": "Does the app sell auto-renewing subscriptions (for example subscription products, subscriptionPeriod, ProductType.SUBS, or monthly or yearly product identifiers)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "calls_restore_purchases_api",
+    "question": "Does the app's source call a restore or purchase-history API (for example restoreCompletedTransactions, AppStore.sync, Transaction.currentEntitlements, restorePurchases, getAvailablePurchases or queryPurchasesAsync)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "shows_restore_purchases_control",
+    "question": "Does the app's UI show a Restore Purchases control or similar text?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "purchase_screen_shows_price",
+    "question": "Does the purchase screen display the store-provided price (for example localizedPrice, displayPrice, priceString or pricingPhases)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "purchase_screen_states_auto_renewal",
+    "question": "Does the purchase screen state that the subscription renews automatically and how to cancel it?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "purchase_screen_links_terms",
+    "question": "Does the purchase screen link to Terms of Use, Terms of Service or a EULA?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "purchase_screen_links_privacy_policy",
+    "question": "Does the purchase screen link to a privacy policy?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "offers_free_trial",
+    "question": "Does the app offer a free trial (for example introductory offers, freeTrialPeriod, a FREE_TRIAL pricing phase, or free trial text)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "trial_screen_shows_post_trial_price",
+    "question": "Does the screen that offers the trial also show what the user pays after the trial ends (for example then $X per month)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_tip_or_donation_feature",
+    "question": "Does the app have a tip or donation feature (for example tip jar, donate, support us or buy me a coffee)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "tips_use_external_payment",
+    "question": "Does the tip or donation flow open an external payment page or SDK (for example Stripe, PayPal, Venmo, Cash App, Buy Me a Coffee, Ko-fi or Patreon)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "sells_physical_goods_through_store_purchase",
+    "question": "Does a checkout that collects a shipping or delivery address, or sells physical items, use the platform's in-app purchase system?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "unlocks_from_server_entitlement",
+    "question": "Does the app unlock paid features from an account or server status (for example isPaidUser from an API response, sign in to unlock, or purchased on the web) rather than from a store purchase?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_placeholder_text",
+    "question": "Do user-facing strings (UI source, storyboards, layouts, string resources) contain placeholder text such as lorem ipsum, TODO, FIXME, Coming Soon, Under Construction, placeholder, sample text or TBD?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_development_urls",
+    "question": "Does the app's source or config contain development or reserved example URLs (for example localhost, 127.0.0.1, 0.0.0.0, 10.x, 192.168.x, 172.16.x, staging hosts, .local, .localhost, .test, .example, .invalid, or example.com, example.net or example.org)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_insecure_http_urls",
+    "question": "Does the app's source contain http:// URLs (not HTTPS) to hosts other than localhost?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_hardcoded_debug_flag",
+    "question": "Does the app's source hard-code a debug flag to true (for example isDebug = true, debugMode = true or DEBUG_ENABLED) outside a build-configuration check?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_heavy_debug_logging",
+    "question": "Does the app's source contain more than 30 logging calls (print, NSLog, console.log, Log.d or Log.v)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_hardcoded_secrets",
+    "question": "Does the app's source or config contain hard-coded secret keys or test credentials (for example sk_test_, sk_live_, AKIA, JWT literals, or test or demo account passwords)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "env_files_committed",
+    "question": "Are .env files with secret values committed to the repository rather than listed in .gitignore?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_login_flow",
+    "question": "Does the app have a sign-in or account creation flow (for example password fields, Sign in with Apple, Google Sign-In or an auth SDK)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_review_notes_or_demo_account",
+    "question": "Does the repository contain App Review notes or demo account documentation (for example fastlane review_information, REVIEW_NOTES or APP_REVIEW files, or a documented demo or test account)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "uses_native_firebase_sdk",
+    "question": "Does the app use a native Firebase SDK (for example Firebase pods or Swift packages, the com.google.gms.google-services Gradle plugin, or @react-native-firebase packages)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_incomplete_translations",
+    "question": "Do any localization files (.strings files, values-*/strings.xml, or locale JSON files) have missing or empty translations compared with the base language?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_large_bundled_assets",
+    "question": "Does the project bundle image, audio or video files larger than 2 MB (excluding node_modules and build output)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "renders_long_lists_without_virtualization",
+    "question": "Does the app's source render long or unbounded lists without a virtualized list (for example a ScrollView mapping an array, or ListView)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "loads_full_images_into_memory",
+    "question": "Does the app's source load full-resolution images or remote files entirely into memory (for example BitmapFactory decoding without inSampleSize, Data(contentsOf:) on a remote URL, or uncached images in list cells)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "leaves_timers_or_listeners_running",
+    "question": "Does the app's source start intervals or add event listeners without removing them on unmount or deinit?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "handles_memory_warnings",
+    "question": "Does the app's native source handle memory warnings (for example didReceiveMemoryWarning, onTrimMemory or onLowMemory)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_unlabeled_interactive_elements",
+    "question": "Do interactive elements (for example icon-only buttons, image buttons, or Pressable or Touchable components without text) lack an accessibility label or content description?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "ios_ui_uses_material_patterns",
+    "question": "Does the iOS UI use a navigation drawer or hamburger menu, a floating action button or a snackbar (for example @react-navigation/drawer or react-native-paper FAB or Snackbar)?",
+    "platforms": [
+      "ios"
+    ]
+  },
+  {
+    "id": "defines_dark_appearance_colors",
+    "question": "Does the app define colors for dark appearance (for example Dark variants in color sets, values-night resources, or a dark palette selected with useColorScheme)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_large_screen_layout_adaptations",
+    "question": "Does the UI code adapt its layout for large screens (for example size classes, UISplitViewController, Platform.isPad, useWindowDimensions breakpoints or layout-sw600dp resources)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_mature_content_terms",
+    "question": "Does the app's source or string resources contain mature-content terms (for example gambling, casino, poker, alcohol, tobacco, violence, gore, adult, explicit, nude, dating or 18+)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_age_gate",
+    "question": "Does the app have an age gate or age verification (for example a birth date prompt, an age confirmation screen, or an AgeGate component)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_user_generated_content",
+    "question": "Can users post text or media that other users see (for example posts, comments, chat, reviews or uploads)?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  {
+    "id": "has_content_reporting",
+    "question": "Does the app let users report or flag content, or block other users?",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+]
