@@ -142,7 +142,6 @@ test("update keeps non-sensitive answers and normalizes sign-in flags", (t) => {
   const cwd = workspace(t);
   init(cwd);
   const answers = writeJson(cwd, "a.json", {
-    lastScanToken: "scan-123",
     items: {
       appPurpose: { status: "confirmed", value: "A running log for marathon training" },
       testCredentials: { status: "confirmed", value: "No login required" },
@@ -153,12 +152,30 @@ test("update keeps non-sensitive answers and normalizes sign-in flags", (t) => {
   const r = mm(cwd, "read", "--project", "proj", "--bundle-id", "com.example.app");
   assert.equal(r.code, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.equal(out.lastScanToken, "scan-123");
+  assert.equal(out.lastScanToken, undefined);
   assert.deepEqual(out.items.testCredentials, { status: "confirmed", value: "no-login-required" });
   assert.equal(out.items.appPurpose.value, "A running log for marathon training");
   assert.equal(out.items.regional.value, "Consistent globally.");
   assert.equal(out.redacted, undefined);
   if (POSIX) assert.equal(fs.statSync(memFile(cwd)).mode & 0o777, 0o600);
+});
+
+test("a scan token is never saved, and an old one is dropped without being printed", (t) => {
+  const cwd = workspace(t);
+  init(cwd);
+  const before = fs.readFileSync(memFile(cwd), "utf8");
+  const token = writeJson(cwd, "token.json", { lastScanToken: "scan-token-123", items: {} });
+  const r = mm(cwd, "update", "--project", "proj", "--answers-file", token);
+  assert.equal(r.code, 7);
+  assert.ok(!r.all.includes("scan-token-123"));
+  assert.equal(fs.readFileSync(memFile(cwd), "utf8"), before);
+
+  fs.writeFileSync(memFile(cwd), before.replace('lastScanToken: ""', "lastScanToken: scan-token-123"));
+  const read = mm(cwd, "read", "--project", "proj", "--bundle-id", "com.example.app");
+  assert.ok(!read.all.includes("scan-token-123"));
+  const answers = writeJson(cwd, "a.json", { items: { regional: { status: "confirmed", value: "Consistent globally." } } });
+  assert.equal(mm(cwd, "update", "--project", "proj", "--answers-file", answers).code, 0);
+  assert.ok(!fs.readFileSync(memFile(cwd), "utf8").includes("scan-token-123"));
 });
 
 test("update refuses unknown keys, items, fields and statuses", (t) => {
@@ -202,11 +219,13 @@ test("render shows sign-in status with an App Store Connect placeholder, never a
   assert.match(r.stdout, /App Store Connect → App Review Information → Sign-In Information/);
   assert.match(r.stdout, /A running log for marathon training/);
   assert.match(r.stdout, /6\. Regulated Industry\nNot applicable/);
-  // --project form gives the same draft; the draft passes update's checks.
+  // --project form gives the same draft, and saving it is refused.
   const p = render(cwd, "--project", "proj", "--out", "notes.txt");
   assert.equal(p.code, 0, p.stderr);
   assert.equal(fs.readFileSync(path.join(cwd, "notes.txt"), "utf8"), r.stdout);
-  assert.equal(mm(cwd, "update", "--project", "proj", "--draft-file", "notes.txt").code, 0);
+  const before = fs.readFileSync(memFile(cwd), "utf8");
+  assert.equal(mm(cwd, "update", "--project", "proj", "--draft-file", "notes.txt").code, 7);
+  assert.equal(fs.readFileSync(memFile(cwd), "utf8"), before);
 });
 
 // ---------------------------------------------------------------------------
@@ -300,6 +319,128 @@ test("an unedited legacy README is refreshed; an edited one is kept", (t) => {
   assert.equal(fs.readFileSync(readme, "utf8"), edited);
 });
 
+// Every way a sign-in has been written without a "password:" label.
+const LOGIN_FORMS = [
+  `The password is ${SECRET_PASS}`,
+  `Password ${SECRET_PASS}`,
+  "Password is hunter",
+  "password hunter",
+  "Password\nhunter",
+  `The password for the demo account is ${SECRET_PASS}`,
+  `{"user": "demo", "password": "${SECRET_PASS}"}`,
+  `{"demoPassword":"${SECRET_PASS}"}`,
+  `{'password' : '${SECRET_PASS}'}`,
+  `${SECRET_USER} / ${SECRET_PASS}`,
+  `${SECRET_USER} ${SECRET_PASS}`,
+  `demo / ${SECRET_PASS.replace(/-/g, "")}`,
+  "Hunter2CorrectHorse",
+  "pin 4821",
+  "Username: demo",
+];
+// `value` as a YAML double-quoted string is the same as its JSON form.
+const setAnswer = (text, key, value) =>
+  text.replace(new RegExp(`${key}:\\n    status: pending\\n    value: ""`), () => `${key}:\n    status: confirmed\n    value: ${JSON.stringify(value)}`);
+
+test("no form of a sign-in is saved, read back, or rendered from an ordinary answer", (t) => {
+  const cwd = workspace(t);
+  init(cwd);
+  const clean = fs.readFileSync(memFile(cwd), "utf8");
+  for (const value of LOGIN_FORMS) {
+    fs.writeFileSync(memFile(cwd), clean);
+    const u = mm(cwd, "update", "--project", "proj", "--answers-file", writeJson(cwd, "a.json", { items: { externalServices: { status: "confirmed", value } } }));
+    assert.equal(u.code, 7, `saved: ${value}`);
+    assert.equal(fs.readFileSync(memFile(cwd), "utf8"), clean);
+
+    fs.writeFileSync(memFile(cwd), setAnswer(clean, "externalServices", value));
+    const read = mm(cwd, "read", "--project", "proj");
+    assert.deepEqual(JSON.parse(read.stdout).redacted, ["externalServices"], `read: ${value}`);
+    const draft = render(cwd, "--project", "proj");
+    assert.match(draft.stdout, /4\. External Services\n\[TODO: this saved answer/, `rendered: ${value}`);
+    for (const out of [u.all, read.all, draft.all]) assert.ok(!out.includes(value));
+  }
+});
+
+test("ordinary answers that mention passwords are kept", (t) => {
+  const cwd = workspace(t);
+  for (const value of [
+    "A password manager for families.",
+    "Firebase handles password reset emails.",
+    "Users sign in with an email and password, or with Apple.",
+    "No password is required. Sign in uses OAuth2.",
+    "The password is never stored.",
+    "Stripe, Supabase, and AWS S3",
+    "Recorded on iPhone 15.",
+    "42",
+  ]) {
+    const dir = path.join(cwd, "proj/.appstorereject");
+    fs.rmSync(dir, { recursive: true, force: true });
+    init(cwd);
+    const u = mm(cwd, "update", "--project", "proj", "--answers-file", writeJson(cwd, "a.json", { items: { appPurpose: { status: "confirmed", value } } }));
+    assert.equal(u.code, 0, value);
+    assert.equal(JSON.parse(mm(cwd, "read", "--project", "proj").stdout).items.appPurpose.value, value);
+    assert.ok(render(cwd, "--project", "proj").stdout.includes(value));
+  }
+});
+
+test("a legacy password is caught in other answers with nothing around it", (t) => {
+  // A plain word no pattern could recognize.
+  for (const [login, leaked] of [
+    ["demo / marigold", "Ask for marigold at launch"],
+    ["marigold", "marigold"],
+    ["user demo, password marigold", "Stripe, marigold"],
+  ]) {
+    const cwd = workspace(t);
+    init(cwd);
+    let text = fs.readFileSync(memFile(cwd), "utf8");
+    text = setAnswer(setAnswer(text, "testCredentials", login), "externalServices", leaked);
+    fs.writeFileSync(memFile(cwd), text);
+    const read = mm(cwd, "read", "--project", "proj");
+    assert.deepEqual(JSON.parse(read.stdout).redacted, ["testCredentials", "externalServices"]);
+    const draft = render(cwd, "--project", "proj");
+    const u = mm(cwd, "update", "--project", "proj", "--answers-file", writeJson(cwd, "a.json", { items: { regional: { status: "confirmed", value: leaked } } }));
+    assert.equal(u.code, 7);
+    for (const out of [read.all, draft.all, u.all]) assert.ok(!out.includes("marigold"), out);
+    assert.equal(fs.readFileSync(memFile(cwd), "utf8"), text);
+  }
+});
+
+test("a draft saved by an older version is flagged, never printed, and never changed", (t) => {
+  for (const login of ["demo@example.com / marigold", "marigold", "Password marigold", '{"password":"marigold"}', "The password is marigold"]) {
+    const cwd = workspace(t);
+    init(cwd);
+    // The frontmatter was already cleaned by hand; only the draft remains.
+    let text = fs.readFileSync(memFile(cwd), "utf8");
+    const end = text.indexOf("\n---\n", 4) + 5;
+    const body = `\n1. Screen Recording\nx\n\n3. Test Credentials\n${login}\n\n4. External Services\nStripe\n`;
+    text = setAnswer(setAnswer(text.slice(0, end), "testCredentials", "login-required"), "externalServices", "Stripe and marigold") + body;
+    fs.writeFileSync(memFile(cwd), text);
+
+    const read = mm(cwd, "read", "--project", "proj");
+    assert.equal(JSON.parse(read.stdout).savedDraft, true);
+    assert.match(read.stderr, /draft saved by an older version/);
+    const draft = render(cwd, "--project", "proj");
+    fs.writeFileSync(path.join(cwd, "old.txt"), body);
+    const save = mm(cwd, "update", "--project", "proj", "--draft-file", "old.txt");
+    assert.equal(save.code, 7);
+    const u = mm(cwd, "update", "--project", "proj", "--answers-file", writeJson(cwd, "a.json", { items: { regional: { status: "confirmed", value: "Same everywhere." } } }));
+    assert.equal(u.code, 0, u.stderr);
+    for (const out of [read.all, draft.all, save.all, u.all]) assert.ok(!out.includes("marigold"), out);
+    assert.ok(fs.readFileSync(memFile(cwd), "utf8").endsWith(body), "the old draft was changed");
+  }
+});
+
+test("a new file has no draft to flag, and errors never quote saved text", (t) => {
+  const cwd = workspace(t);
+  init(cwd);
+  assert.equal(JSON.parse(mm(cwd, "read", "--project", "proj").stdout).savedDraft, undefined);
+  // js-yaml's own message for this names the alias.
+  fs.writeFileSync(memFile(cwd), "---\nschemaVersion: 1\nitems:\n  testCredentials:\n    value: *marigold\n---\n");
+  for (const r of [mm(cwd, "read", "--project", "proj"), render(cwd, "--project", "proj")]) {
+    assert.equal(r.code, 5);
+    assert.ok(!r.all.includes("marigold"), r.all);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Links, shared folders, clobbering
 // ---------------------------------------------------------------------------
@@ -345,7 +486,7 @@ test("linked input files are refused", (t) => {
   fs.symlinkSync(path.join(cwd, "draft.txt"), path.join(cwd, "draft-link.txt"));
   const before = fs.readFileSync(memFile(cwd), "utf8");
   assert.equal(mm(cwd, "update", "--project", "proj", "--answers-file", "link.json").code, 6);
-  assert.equal(mm(cwd, "update", "--project", "proj", "--draft-file", "draft-link.txt").code, 6);
+  assert.equal(mm(cwd, "update", "--project", "proj", "--draft-file", "draft-link.txt").code, 7);
   assert.equal(fs.readFileSync(memFile(cwd), "utf8"), before);
 });
 

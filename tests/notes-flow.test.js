@@ -1,7 +1,7 @@
 "use strict";
 
 // Runs the first-submission notes flow offline, using the commands exactly as
-// the scan skill's Step 6a writes them: a real project folder reached through a
+// the scan skill's references/app-review-notes.md writes them: a real project folder reached through a
 // symbolic link, and a scan folder made by `workdir` in the system temp folder.
 // The project is under the home folder: the helpers refuse projects in /tmp.
 // Run with: node --test tests/*.test.js
@@ -15,23 +15,17 @@ const { projectTemp } = require("./project-temp");
 const ROOT = path.resolve(__dirname, "..");
 const BASE = path.join(ROOT, "skills/appstorereject-scan");
 const SKILL = fs.readFileSync(path.join(BASE, "SKILL.md"), "utf8");
-const STEP = SKILL.slice(SKILL.indexOf("### 6a."), SKILL.indexOf("### 7."));
+const STEP = fs.readFileSync(path.join(BASE, "references/app-review-notes.md"), "utf8");
 const POSIX = process.platform !== "win32";
 
-// The bash blocks in Step 6a, without their list indentation.
+// The bash blocks in the notes steps, without their list indentation.
 const BLOCKS = [...STEP.matchAll(/^( *)```bash\n([\s\S]*?)^ *```$/gm)]
   .map(([, indent, body]) => body.replace(new RegExp(`^${indent}`, "gm"), ""));
 
 function block(needle) {
   const found = BLOCKS.filter((b) => b.includes(needle));
-  assert.equal(found.length, 1, `Step 6a needs one bash block with ${needle}`);
+  assert.equal(found.length, 1, `the notes steps need one bash block with ${needle}`);
   return found[0];
-}
-
-function inline(needle) {
-  const found = [...STEP.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]).find((c) => c.includes(needle));
-  assert.ok(found, `Step 6a needs a command with ${needle}`);
-  return found;
 }
 
 const quote = (s) => `'${s.replace(/'/g, "'\\''")}'`;
@@ -40,8 +34,9 @@ function sh(cwd, command, vars) {
   const filled = command
     .replaceAll("{baseDir}", quote(BASE))
     .replaceAll("<scanDir>", vars.scanDir)
-    .replaceAll("<bundleId>", "com.example.app")
-    .replace("<json payload>", () => vars.payload ?? "{}");
+    .replaceAll("<bundleId>", "com.example.app");
+  // The skill has the agent write the answers with its file tool.
+  if (command.includes("--answers-file")) fs.writeFileSync(path.join(vars.scanDir, "memory-answers.json"), vars.payload ?? "{}");
   const r = spawnSync("bash", ["-c", filled], { cwd, encoding: "utf8" });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr };
 }
@@ -54,7 +49,7 @@ function setup(t) {
   fs.writeFileSync(path.join(real, "package.json"), JSON.stringify({ dependencies: { "react-native-iap": "1.0.0" } }));
   const cwd = path.join(root, "app-link");
   fs.symlinkSync(real, cwd);
-  const made = spawnSync(process.execPath, [path.join(BASE, "scripts/asr-client.js"), "workdir"], { encoding: "utf8" });
+  const made = spawnSync(process.execPath, [path.join(BASE, "scripts/asr-cli.js"), "workdir"], { encoding: "utf8" });
   assert.equal(made.status, 0, made.stderr);
   const scanDir = JSON.parse(made.stdout).dir;
   assert.doesNotMatch(scanDir, /[\s'"$`\\]/, "the commands put <scanDir> in unquoted");
@@ -64,17 +59,17 @@ function setup(t) {
 
 function start(cwd, vars) {
   assert.equal(sh(cwd, block("manage-memory.js read"), vars).code, 2);
-  const init = sh(cwd, inline("manage-memory.js init"), vars);
+  const init = sh(cwd, block("manage-memory.js init"), vars);
   assert.equal(init.code, 0, init.stderr);
   const detect = sh(cwd, block("detect-recording-features.js"), vars);
   assert.equal(detect.code, 0, detect.stderr);
 }
 
-const answers = (items) => JSON.stringify({ items, lastScanToken: "tok_1" });
+const answers = (items) => JSON.stringify({ items });
 const confirmed = (value) => ({ status: "confirmed", value });
 const memoryOf = (real) => path.join(real, ".appstorereject/memory.md");
 
-test("Step 6a's commands run from a linked project folder to a saved draft", { skip: !POSIX }, (t) => {
+test("the notes commands run from a linked project folder to a saved draft", { skip: !POSIX }, (t) => {
   const { real, cwd, scanDir } = setup(t);
   const vars = {
     scanDir,
@@ -101,7 +96,8 @@ test("Step 6a's commands run from a linked project folder to a saved draft", { s
   assert.match(draft, /App Store Connect → App Review Information → Sign-In Information/);
   assert.match(draft, /purchase \/ IAP flow/);
   assert.equal(fs.statSync(draftFile).mode & 0o777, 0o600);
-  assert.ok(fs.readFileSync(memoryOf(real), "utf8").endsWith(draft));
+  // The draft stays in the scan folder. It's never saved in the project.
+  assert.ok(!fs.readFileSync(memoryOf(real), "utf8").includes("3. Sign-In"));
   assert.equal(fs.readFileSync(path.join(real, ".gitignore"), "utf8"), ".appstorereject/\n");
 
   // Rendering again never replaces the first draft; a new name works.
@@ -124,12 +120,12 @@ test("Step 6a's commands run from a linked project folder to a saved draft", { s
   }
   assert.match(fs.readFileSync(path.join(scanDir, "notes-draft-4.txt"), "utf8"), /show launch \+ main flow/);
 
-  const cleanup = SKILL.match(/^node \{baseDir\}\/scripts\/asr-client\.js cleanup <scanDir>$/m)[0];
+  const cleanup = SKILL.match(/^node \{baseDir\}\/scripts\/asr-cli\.js cleanup --dir <scanDir>$/m)[0];
   assert.equal(sh(cwd, cleanup, vars).code, 0);
   assert.ok(!fs.existsSync(scanDir));
 });
 
-test("Step 6a with a login saved by an older version: redacted, kept, never drafted", { skip: !POSIX }, (t) => {
+test("notes with a login saved by an older version: redacted, kept, never drafted", { skip: !POSIX }, (t) => {
   const { real, cwd, scanDir } = setup(t);
   const vars = {
     scanDir,
@@ -156,7 +152,7 @@ test("Step 6a with a login saved by an older version: redacted, kept, never draf
   for (const text of [...outputs, draft]) assert.ok(!text.includes("Hunter2") && !text.includes("demo@example.com"));
 });
 
-test("Step 6a's refusals: exit 7 saves nothing, exit 6 leaves links alone", { skip: !POSIX }, (t) => {
+test("the notes refusals: exit 7 saves nothing, exit 6 leaves links alone", { skip: !POSIX }, (t) => {
   const { root, real, cwd, scanDir } = setup(t);
   const vars = { scanDir, payload: answers({ appPurpose: confirmed("password: Hunter2-Horse") }) };
   start(cwd, vars);
@@ -177,7 +173,7 @@ test("Step 6a's refusals: exit 7 saves nothing, exit 6 leaves links alone", { sk
   assert.equal(fs.readFileSync(victim, "utf8"), before);
 });
 
-test("Step 6a's move-aside commands let the developer start over", { skip: !POSIX }, (t) => {
+test("the developer can start over after moving a file aside", { skip: !POSIX }, (t) => {
   const { real, cwd, scanDir } = setup(t);
   const vars = { scanDir };
   start(cwd, vars);
@@ -187,9 +183,10 @@ test("Step 6a's move-aside commands let the developer start over", { skip: !POSI
   ]) {
     fs.writeFileSync(memoryOf(real), text);
     assert.equal(sh(cwd, block("manage-memory.js read"), vars).code, code);
-    assert.equal(sh(cwd, inline(`memory.md.${suffix}`), vars).code, 0);
-    assert.equal(fs.readFileSync(`${memoryOf(real)}.${suffix}`, "utf8"), text);
-    assert.equal(sh(cwd, inline("manage-memory.js init"), vars).code, 0);
+    // The skill leaves this move to the developer.
+    fs.renameSync(memoryOf(real), `${memoryOf(real)}.${suffix}`);
+    assert.equal(sh(cwd, block("manage-memory.js init"), vars).code, 0);
     assert.equal(sh(cwd, block("manage-memory.js read"), vars).code, 0);
+    assert.equal(fs.readFileSync(`${memoryOf(real)}.${suffix}`, "utf8"), text);
   }
 });

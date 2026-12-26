@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/refs/heads/main/marketplace/marketplace.schema.json",
   "name": "appstorereject-skills",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "owner": {
     "name": "nickgdwn"
   },
@@ -13,7 +13,7 @@
       "name": "appstorereject",
       "description": "Check iOS and Android apps for App Store and Google Play rejection risks before submission, and work through a rejection with guides, fix plans, and appeal drafts.",
       "repository": "https://github.com/nickgdwn/appstorereject-skills",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "author": {
         "name": "nickgdwn"
       },
@@ -42,8 +42,11 @@
       "source": "./",
       "skills": [
         "./skills/appstorereject",
+        "./skills/appstorereject-setup",
         "./skills/appstorereject-scan",
-        "./skills/appstorereject-resolve"
+        "./skills/appstorereject-resolve",
+        "./skills/appstorereject-ui-review",
+        "./skills/appstorereject-record"
       ],
       "displayName": "App Store Reject",
       "homepage": "https://appstorereject.com"

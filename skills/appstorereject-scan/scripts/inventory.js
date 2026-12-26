@@ -2,91 +2,55 @@
 "use strict";
 
 // The scan's questions are the reviewed, factual yes/no questions in
-// ../references/inventory.json. They ship with this skill; the API never sends
-// questions or rules. This script lists them and builds the evaluate request.
+// ../references/inventory.json. They ship with this skill; ASR never sends
+// questions or rules. This script lists them and builds the evaluate input.
 //
-//   questions --platform <ios|android>
-//       Prints the questions to answer for one platform.
-//   build --platform <p> --framework <f> --scan-token <t> --answers-file <file>
-//         [--out <work folder>/evaluate.json]
-//       Checks the answers (every question for the platform, and only those,
-//       each yes, no, or unknown) and prints the /api/scans/evaluate body, or
-//       writes it to a new file in a folder made by `asr-client.js workdir`.
+//   inventory.js questions --platform <ios|android>
+//   inventory.js build --dir <d> --session session.json --framework <framework>
+//                      --in answers.json --out evaluate.json
 //
-// Exit codes: 0 success, 2 usage or validation error.
+// `build` takes the platform and session ID from the file `asr-cli.js run start`
+// saved. It needs every question for that platform, and only those, each
+// answered yes, no, or unknown.
+//
+// Exit codes: 0 ok, 1 usage or unusable answers, 6 unsafe path.
 
 const path = require("path");
-const client = require(path.join(__dirname, "asr-client.js"));
+const cli = require(path.join(__dirname, "asr-cli.js"));
 
-const MAX_ANSWERS_BYTES = 256 * 1024;
+const bad = (detail) => new cli.Failure(1, "invalid_input", detail);
 
-function parseArgs(argv) {
-  const out = { _: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith("--")) {
-      if (i + 1 >= argv.length) throw new client.UsageError(`${a} needs a value`);
-      out[a.slice(2)] = argv[++i];
-    } else {
-      out._.push(a);
-    }
-  }
-  return out;
-}
+const COMMANDS = {
+  questions(argv) {
+    const args = cli.parseArgs(argv, ["platform"]);
+    const questions = cli.questionsFor(cli.loadInventory(), args.platform).map(({ id, question }) => ({ id, question }));
+    return { platform: args.platform, answers: cli.ANSWERS, count: questions.length, questions };
+  },
+  build(argv) {
+    const args = cli.parseArgs(argv, ["dir", "session", "framework", "in", "out"]);
+    const dir = cli.workDir(args.dir);
+    const out = cli.newFile(dir, args.out);
+    const session = cli.readJson(dir, args.session, "--session");
+    if (!cli.UUID.test(String(session.sessionId))) throw bad("--session must name the file `run start` saved");
+    const inventory = cli.loadInventory();
+    const facts = cli.checkFacts(cli.readJson(dir, args.in, "--in"), inventory, session.platform);
+    cli.checkFramework(args.framework, session.platform);
+    cli.writeJson(out, { sessionId: session.sessionId, framework: args.framework, facts });
+    const count = (a) => Object.values(facts).filter((v) => v === a).length;
+    return { platform: session.platform, yes: count("yes"), no: count("no"), unknown: count("unknown"), file: out };
+  },
+};
 
-function readAnswers(file) {
-  const raw = client.readRegularFile(file, MAX_ANSWERS_BYTES, "--answers-file");
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new client.UsageError("--answers-file is not valid JSON");
-  }
-}
-
-function main(argv) {
-  const args = parseArgs(argv);
-  const [cmd] = args._;
-  const inventory = client.loadInventory();
-
-  if (cmd === "questions") {
-    if (args.out !== undefined) throw new client.UsageError("--out works only with build");
-    const questions = client.questionsFor(inventory, args.platform)
-      .map(({ id, question }) => ({ id, question }));
-    return { platform: args.platform, answers: client.FACT_VALUES, count: questions.length, questions };
-  }
-
-  if (cmd === "build") {
-    if (!client.FRAMEWORKS.includes(args.framework)) {
-      throw new client.UsageError(`--framework must be one of: ${client.FRAMEWORKS.join(", ")}`);
-    }
-    if (typeof args["scan-token"] !== "string" || !client.RX.scanToken.test(args["scan-token"])) {
-      throw new client.UsageError("--scan-token has an unexpected format");
-    }
-    if (!args["answers-file"]) throw new client.UsageError("build needs --answers-file");
-    if (args.out !== undefined) client.checkWorkFile(args.out);
-    const facts = client.checkFacts(readAnswers(args["answers-file"]), inventory, args.platform);
-    return {
-      version: 1,
-      scanToken: args["scan-token"],
-      platform: args.platform,
-      framework: args.framework,
-      facts,
-    };
-  }
-
-  throw new client.UsageError("usage: inventory.js questions --platform <ios|android> | build --platform <p> --framework <f> --scan-token <t> --answers-file <file>");
-}
-
+const [command, ...rest] = process.argv.slice(2);
 try {
-  const args = parseArgs(process.argv.slice(2));
-  const result = JSON.stringify(main(process.argv.slice(2))) + "\n";
-  if (args.out !== undefined && args._[0] === "build") {
-    process.stdout.write(JSON.stringify({ savedTo: client.writeWorkFile(args.out, result) }) + "\n");
-  } else {
-    process.stdout.write(result);
-  }
+  if (!Object.hasOwn(COMMANDS, String(command))) throw bad("use questions or build");
+  process.stdout.write(JSON.stringify({ ok: true, ...COMMANDS[command](rest) }, null, 1) + "\n");
 } catch (e) {
-  const message = e instanceof client.UsageError ? e.message : "unexpected error";
-  process.stderr.write(`inventory: ${message}\n`);
-  process.exitCode = 2;
+  const known = e instanceof cli.Failure;
+  process.stdout.write(JSON.stringify({
+    ok: false,
+    problem: known ? e.problem : "unexpected_error",
+    detail: known ? e.message : `The helper stopped (${e.code || e.name}).`,
+  }, null, 1) + "\n");
+  process.exitCode = known ? e.exitCode : 1;
 }

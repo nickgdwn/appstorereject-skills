@@ -1,7 +1,7 @@
 {
   "name": "appstorereject",
   "displayName": "App Store Reject",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Check iOS and Android apps for App Store and Google Play rejection risks before submission, and work through a rejection with guides, fix plans, and appeal drafts.",
   "author": {
     "name": "nickgdwn"
@@ -26,7 +26,10 @@
   "termsOfServiceUrl": "https://appstorereject.com/terms",
   "skills": [
     "./skills/appstorereject",
+    "./skills/appstorereject-setup",
     "./skills/appstorereject-scan",
-    "./skills/appstorereject-resolve"
+    "./skills/appstorereject-resolve",
+    "./skills/appstorereject-ui-review",
+    "./skills/appstorereject-record"
   ]
 }
