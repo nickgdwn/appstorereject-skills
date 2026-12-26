@@ -30,13 +30,13 @@ Older versions of the skill saved the reviewer sign-in in `memory.md`. The skill
 
 1. If you still need the sign-in, copy it into your password manager or straight into App Store Connect → Sign-In Information.
 2. Open `memory.md` in an editor. Under `items:` → `testCredentials:`, set `value:` to `"login-required"` (or `"no-login-required"`) and `status:` to `confirmed`.
-3. In the same file, delete the old sign-in from the `## Latest Draft` section below the `---` line, or delete that whole section; the next scan writes a new draft.
+3. In the same file, delete everything below the second `---` line. That's a draft an older version saved, and it can hold the sign-in too. Check the other answers for it as well.
 4. Delete `memory.md.bak` and `memory.md.broken` in this folder if they exist; they are older copies.
 5. If `git ls-files .appstorereject` lists anything, the file was committed: remove it with `git rm --cached`, and change the demo account's password, since it is in your Git history.
 
 ## Editing
 
-You can edit `memory.md` by hand. The skill preserves your edits (well-formed YAML in the frontmatter) on the next scan. The body section gets overwritten each scan — don't make manual edits there.
+You can edit `memory.md` by hand. The skill preserves your edits (well-formed YAML in the frontmatter) on the next scan. Notes drafts aren't saved in this folder. The skill makes a new one from your answers when you ask.
 
 ## Removing
 

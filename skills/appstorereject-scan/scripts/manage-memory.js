@@ -8,8 +8,8 @@
 // 4 unknown schemaVersion, 5 malformed frontmatter,
 // 6 unsafe file or folder (a link, not a regular file, owned by or writable by
 //   another user); nothing was written,
-// 7 input rejected because it holds or looks like a sign-in or secret;
-//   nothing was written. The rejected text is never printed.
+// 7 input rejected because it holds or looks like a sign-in or secret, or is a
+//   draft (drafts are never saved); nothing was written. The rejected text is never printed.
 //
 // Sign-in details are never saved: `items.testCredentials.value` is only
 // "login-required" or "no-login-required". A sign-in saved by an older
@@ -27,6 +27,9 @@ const {
   UnsafePathError,
   normalizeSignIn,
   looksSecret,
+  legacySecrets,
+  holdsLegacySecret,
+  hasSavedDraft,
   assertTrustedDir,
   lstatOwned,
   readTextNoFollow,
@@ -48,17 +51,24 @@ const ITEM_KEYS = [
 const STATUSES = ["pending", "confirmed", "na"];
 const KNOWN_TOP = ["schemaVersion", "bundleId", "lastScanDate", "lastScanToken", "items"];
 const BUNDLE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/;
-const SCAN_TOKEN = /^[A-Za-z0-9._-]{0,128}$/;
 const MAX_VALUE_CHARS = 4000;
 // SHA-256 of README.md.tpl as shipped by earlier versions. A README that
 // still matches one of these was never edited, so it is safe to refresh.
 const LEGACY_README_SHA256 = [
   "8d403d25168892ff984b6dc476916469890272ba726bf51c220faa1599c06321",
   "0925e41cb43f61573980ae424d129eacfb0d77fc516655a4ca7209425166c4f4",
+  "c77f9b87fe351074327ddb20a3342de8d352c1e0c4aaaa16a4037150224a5a4a",
 ];
 const LEGACY_SIGN_IN_WARNING =
   "warning: memory.md holds a reviewer sign-in saved by an older version. It was not printed or changed. " +
   "Remove it by hand: see .appstorereject/README.md, 'Removing a saved sign-in from an older version'.\n";
+
+const SAVED_DRAFT_WARNING =
+  "warning: memory.md holds a notes draft saved by an older version, which may include a reviewer sign-in. It was not printed or changed. " +
+  "Remove it by hand: see .appstorereject/README.md, 'Removing a saved sign-in from an older version'.\n";
+
+// A key is named in a message only when it can't be a saved value.
+const keyName = (key) => (/^[A-Za-z][A-Za-z_-]{0,39}$/.test(key) && !looksSecret(key) ? JSON.stringify(key) : "(name not shown)");
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -226,9 +236,9 @@ function parseMemoryText(raw) {
   try {
     parsed = yaml.load(m[1], { schema: yaml.FAILSAFE_SCHEMA });
   } catch (e) {
-    // Never echo the error's source snippet: it can quote a saved secret.
+    // Never echo the error's text or source snippet: either can quote a saved secret.
     const where = e.mark && Number.isInteger(e.mark.line) ? ` at line ${e.mark.line + 1}` : "";
-    throw Object.assign(new Error("malformed YAML: " + (e.reason || "invalid YAML") + where), { code: 5 });
+    throw Object.assign(new Error("malformed YAML" + where), { code: 5 });
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw Object.assign(new Error("frontmatter is not a mapping"), { code: 5 });
@@ -261,12 +271,11 @@ function legacySignIn(parsed) {
 }
 
 // The read output: known keys only, and no value that is or may be a sign-in.
-function sanitizeForOutput(parsed) {
+function sanitizeForOutput(parsed, secrets) {
   const out = {
     schemaVersion: parsed.schemaVersion,
     bundleId: parsed.bundleId,
     lastScanDate: strOr(parsed.lastScanDate, ""),
-    lastScanToken: strOr(parsed.lastScanToken, ""),
     items: {},
   };
   const redacted = [];
@@ -290,7 +299,7 @@ function sanitizeForOutput(parsed) {
       value = "";
       status = "pending";
       redacted.push(key);
-    } else if (looksSecret(value)) {
+    } else if (looksSecret(value) || holdsLegacySecret(value, secrets)) {
       value = "";
       status = "pending";
       redacted.push(key);
@@ -342,15 +351,19 @@ function doRead() {
 
   // Warnings for unknown keys (non-fatal); their values are never printed.
   for (const key of Object.keys(parsed)) {
-    if (!KNOWN_TOP.includes(key)) process.stderr.write(`warning: unknown frontmatter key ignored: ${JSON.stringify(key.slice(0, 64))}\n`);
+    if (!KNOWN_TOP.includes(key)) process.stderr.write(`warning: unknown frontmatter key ignored: ${keyName(key)}\n`);
   }
   if (parsed.items && typeof parsed.items === "object") {
     for (const key of Object.keys(parsed.items)) {
-      if (!ITEM_KEYS.includes(key)) process.stderr.write(`warning: unknown item key ignored: ${JSON.stringify(key.slice(0, 64))}\n`);
+      if (!ITEM_KEYS.includes(key)) process.stderr.write(`warning: unknown item key ignored: ${keyName(key)}\n`);
     }
   }
 
-  const out = sanitizeForOutput(parsed);
+  const out = sanitizeForOutput(parsed, legacySecrets(parsed, raw));
+  if (hasSavedDraft(raw)) {
+    out.savedDraft = true; // never its text
+    process.stderr.write(SAVED_DRAFT_WARNING);
+  }
   if (legacySignIn(parsed) !== null) process.stderr.write(LEGACY_SIGN_IN_WARNING);
   else if (out.redacted) {
     process.stderr.write(`warning: not printed because they may hold a password or secret: ${out.redacted.join(", ")}\n`);
@@ -384,7 +397,11 @@ function doUpdate() {
   const parsed = parseOrExit(existingRaw);
   const legacy = legacySignIn(parsed);
 
-  let newBody = null;
+  // Drafts used to be saved below the frontmatter. They're rebuilt from the
+  // answers each time, so a copy here only adds a place for a sign-in to stay.
+  if (draftFile) {
+    exitWith(7, "update: drafts are no longer saved, so --draft-file was not read and nothing was written. Show the developer the output of render-notes-draft.js instead.");
+  }
 
   if (answersFile) {
     let payload;
@@ -393,7 +410,7 @@ function doUpdate() {
     } catch {
       exitWith(1, "update: --answers-file is not valid JSON");
     }
-    validateAnswersPayload(payload); // exits 1 or 7 on bad input, before any write
+    validateAnswersPayload(payload, legacySecrets(parsed, existingRaw)); // exits 1 or 7 on bad input, before any write
     if (legacy !== null && payload.items && payload.items.testCredentials) {
       // Keep the old entry as it is: replacing it would delete the user's
       // saved sign-in without their say.
@@ -403,50 +420,39 @@ function doUpdate() {
     deepMergeAnswers(parsed, payload);
   }
 
-  if (draftFile) {
-    newBody = readInputFile(draftFile, "--draft-file");
-    if (looksSecret(newBody) || (typeof legacy === "string" && legacy.trim().length >= 4 && newBody.includes(legacy.trim()))) {
-      exitWith(7, "update: --draft-file looks like it holds a password or sign-in; nothing was written. Render the draft again with render-notes-draft.js.");
-    }
-  }
-
   // Always update lastScanDate
   parsed.lastScanDate = todayUtc();
 
-  // Write back: frontmatter (always) + body (replaced if draft, preserved otherwise)
-  writeMemoryFile(parsed, newBody, existingRaw);
+  // The text below the frontmatter is kept as it is, never shown or replaced.
+  writeMemoryFile(parsed, existingRaw);
 
   ensureReadme();
   ensureGitignoreLine();
   process.exit(0);
 }
 
-function writeMemoryFile(parsed, newBody, existingRaw) {
+function writeMemoryFile(parsed, existingRaw) {
   const dumped = yaml.dump(parsed, { schema: yaml.FAILSAFE_SCHEMA, lineWidth: 0 });
-  let body;
-  if (newBody !== null) {
-    body = newBody.endsWith("\n") ? newBody : newBody + "\n";
-  } else {
-    const m = existingRaw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$/);
-    body = m ? m[1] : "\n";
-  }
+  const m = existingRaw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$/);
+  const body = m ? m[1] : "\n";
   // Re-check right before the rename: memory.md must still be our own file.
   if (!lstatOwned(MEMORY_FILE, "file")) throw new UnsafePathError(`${MEMORY_FILE} disappeared during the update`);
   replaceAtomic(MEMORY_FILE, `---\n${dumped}---\n${body}`, 0o600);
 }
 
-function validateAnswersPayload(payload) {
+function validateAnswersPayload(payload, secrets) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     exitWith(1, "update: answers payload must be an object");
   }
   for (const key of Object.keys(payload)) {
     if (key !== "items" && key !== "lastScanToken") {
-      exitWith(1, `update: unknown top-level key: ${JSON.stringify(key.slice(0, 64))} (only items and lastScanToken)`);
+      exitWith(1, `update: unknown top-level key: ${keyName(key)} (only items)`);
     }
   }
   if (payload.lastScanToken !== undefined) {
     assertString("lastScanToken", payload.lastScanToken);
-    if (!SCAN_TOKEN.test(payload.lastScanToken)) exitWith(1, "update: lastScanToken is not a scan token");
+    // A scan token is a credential. The CLI keeps it; this file never does.
+    if (payload.lastScanToken !== "") exitWith(7, "update: scan tokens are never saved; nothing was written. Leave lastScanToken out.");
   }
   if (payload.items !== undefined) {
     if (typeof payload.items !== "object" || Array.isArray(payload.items) || payload.items === null) {
@@ -454,7 +460,7 @@ function validateAnswersPayload(payload) {
     }
     for (const [itemName, itemValue] of Object.entries(payload.items)) {
       if (!ITEM_KEYS.includes(itemName)) {
-        exitWith(1, `update: unknown item: ${JSON.stringify(itemName.slice(0, 64))}`);
+        exitWith(1, `update: unknown item: ${keyName(itemName)}`);
       }
       if (!itemValue || typeof itemValue !== "object" || Array.isArray(itemValue)) {
         exitWith(1, `update: non-string value at items.${itemName}: ${typeName(itemValue)}`);
@@ -476,8 +482,8 @@ function validateAnswersPayload(payload) {
               "Never pass a user name or password; the reviewer enters them in App Store Connect → Sign-In Information. Nothing was written.");
           }
           itemValue.value = norm;
-        } else if (looksSecret(itemValue.value)) {
-          exitWith(7, `update: items.${itemName}.value looks like it holds a password or secret; nothing was written. Leave sign-in details out of every answer.`);
+        } else if (looksSecret(itemValue.value) || holdsLegacySecret(itemValue.value, secrets)) {
+          exitWith(7, `update: items.${itemName}.value looks like it holds a sign-in or secret; nothing was written. Leave sign-in details out of every answer.`);
         }
       }
     }
@@ -497,9 +503,8 @@ function typeName(v) {
 }
 
 function deepMergeAnswers(target, source) {
-  if (source.lastScanToken !== undefined) {
-    target.lastScanToken = source.lastScanToken;
-  }
+  // Older versions saved a scan token here. Tokens last an hour, so drop it.
+  if (target.lastScanToken) target.lastScanToken = "";
   if (source.items && typeof source.items === "object") {
     if (!target.items || typeof target.items !== "object" || Array.isArray(target.items)) target.items = {};
     for (const [k, v] of Object.entries(source.items)) {

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 
-// Detects the project's framework, platforms, and bundle ID. Read-only and
+// Detects the project's framework, platforms, and app ID for each platform.
+// `targets` lists every candidate per platform: `bundleId` is set only when
+// there is exactly one, so an ambiguous project is asked about, never guessed.
+// iOS and Android IDs are never swapped for each other. Read-only and
 // bounded: it reads a few named config files (each under 1 MB), walks at most
 // a few folders deep, never follows symbolic links, never runs a program, and
 // skips dependency, build, and hidden folders. It reads no secrets.
@@ -83,28 +86,36 @@ function walk(match) {
 
 const cleanId = (v) => (typeof v === "string" && BUNDLE_ID.test(v) && !v.includes("$") ? v : null);
 
-function iosBundleId(prefix) {
+const unique = (ids) => [...new Set(ids.filter(cleanId))];
+
+// Test bundles are never a release target.
+const isTestId = (id) => /(?:UI)?Tests?$/.test(id);
+
+function iosIds(prefix) {
+  const ids = [];
   const plists = walk((e, rel) => e.isFile() && e.name === "Info.plist" && (!prefix || rel.startsWith(prefix)));
   for (const plist of plists) {
     const m = (readText(plist) || "").match(/<key>CFBundleIdentifier<\/key>\s*<string>([^<]+)<\/string>/);
-    if (m && cleanId(m[1])) return m[1];
+    if (m) ids.push(m[1]);
   }
   // Xcode projects usually keep the real value in the build settings.
-  const projects = walk((e) => e.isDirectory() && e.name.endsWith(".xcodeproj"));
-  for (const proj of projects) {
+  for (const proj of walk((e) => e.isDirectory() && e.name.endsWith(".xcodeproj"))) {
     if (prefix && !proj.startsWith(prefix)) continue;
-    const m = (readText(`${proj}/project.pbxproj`) || "").match(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";\s]+)"?;/);
-    if (m && cleanId(m[1])) return m[1];
+    for (const m of (readText(`${proj}/project.pbxproj`) || "").matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";\s]+)"?;/g)) ids.push(m[1]);
   }
-  return null;
+  return unique(ids).filter((id) => !isTestId(id));
 }
 
-function androidBundleId(files) {
+function androidIds(files) {
+  const ids = [];
   for (const gf of files) {
-    const m = (readText(gf) || "").match(/applicationId\s*=?\s*["']([^"']+)["']/);
-    if (m && cleanId(m[1])) return m[1];
+    const text = readText(gf) || "";
+    for (const m of text.matchAll(/\bapplicationId\s*=?\s*["']([^"']+)["']/g)) ids.push(m[1]);
+    if (/\bapplicationIdSuffix\b/.test(text)) {
+      notes.push(`${gf} adds a suffix to some package names; confirm which one you release`);
+    }
   }
-  return null;
+  return unique(ids);
 }
 
 const ANDROID_GRADLE = ["android/app/build.gradle", "android/app/build.gradle.kts"];
@@ -130,9 +141,9 @@ const detectedFiles = {
 
 let framework = "unknown";
 let platforms = [];
-let bundleId = null;
 let reason = null;
 const notes = [];
+const ids = { ios: [], android: [] };
 
 if (expoConfig || has("expo")) {
   framework = detectedFiles.iosDir || detectedFiles.androidDir ? "expo_bare" : "expo_managed";
@@ -145,16 +156,16 @@ if (expoConfig || has("expo")) {
     if (expoConfig?.android) platforms.push("android");
     if (!platforms.length) platforms = ["ios", "android"];
   }
-  bundleId = cleanId(expoConfig?.ios?.bundleIdentifier) || cleanId(expoConfig?.android?.package);
-  if (!bundleId && framework === "expo_bare") {
-    bundleId = (detectedFiles.iosDir && iosBundleId("ios/")) || (detectedFiles.androidDir && androidBundleId(ANDROID_GRADLE)) || null;
-  }
-  if (dynamicConfig) notes.push(`${dynamicConfig} can change the Expo config; confirm the platform and bundle ID`);
+  // The Expo config and a native folder can disagree. Both are candidates.
+  ids.ios = unique([expoConfig?.ios?.bundleIdentifier, ...(detectedFiles.iosDir ? iosIds("ios/") : [])]);
+  ids.android = unique([expoConfig?.android?.package, ...(detectedFiles.androidDir ? androidIds(ANDROID_GRADLE) : [])]);
+  if (dynamicConfig) notes.push(`${dynamicConfig} can change the Expo config; confirm each platform and its app ID`);
 } else if (has("react-native") || isFile("react-native.config.js") || isFile("react-native.config.ts")) {
   framework = "react_native_cli";
   if (detectedFiles.iosDir) platforms.push("ios");
   if (detectedFiles.androidDir) platforms.push("android");
-  bundleId = (detectedFiles.iosDir && iosBundleId("ios/")) || (detectedFiles.androidDir && androidBundleId(ANDROID_GRADLE)) || null;
+  if (detectedFiles.iosDir) ids.ios = iosIds("ios/");
+  if (detectedFiles.androidDir) ids.android = androidIds(ANDROID_GRADLE);
   if (!platforms.length) {
     framework = "unknown";
     reason = "React Native project without an ios/ or android/ folder";
@@ -166,16 +177,24 @@ if (expoConfig || has("expo")) {
 } else if (detectedFiles.xcodeproj) {
   framework = "native_ios";
   platforms = ["ios"];
-  bundleId = iosBundleId(null);
+  ids.ios = iosIds(null);
 } else if (detectedFiles.buildGradle) {
   framework = "native_android";
   platforms = ["android"];
-  bundleId = androidBundleId([...ANDROID_GRADLE, ...NATIVE_GRADLE]);
+  ids.android = androidIds([...ANDROID_GRADLE, ...NATIVE_GRADLE]);
 } else {
   reason = "no supported iOS or Android project found";
 }
 
-const result = { framework, platforms, bundleId, detectedFiles };
+const targets = {};
+for (const p of platforms) {
+  targets[p] = { bundleId: ids[p].length === 1 ? ids[p][0] : null, candidates: ids[p] };
+}
+const confirmed = unique(platforms.map((p) => targets[p].bundleId));
+// Kept for older callers. Null when the platforms differ: use `targets`.
+const bundleId = confirmed.length === 1 && platforms.every((p) => targets[p].bundleId) ? confirmed[0] : null;
+
+const result = { framework, platforms, targets, bundleId, detectedFiles };
 if (reason) result.reason = reason;
 if (notes.length) result.notes = notes;
 process.stdout.write(JSON.stringify(result, null, 2) + "\n");

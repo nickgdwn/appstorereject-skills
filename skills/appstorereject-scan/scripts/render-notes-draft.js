@@ -25,6 +25,8 @@ const {
   UnsafePathError,
   normalizeSignIn,
   looksSecret,
+  legacySecrets,
+  holdsLegacySecret,
   assertTrustedDir,
   lstatOwned,
   readTextNoFollow,
@@ -68,6 +70,7 @@ if (args.project) {
 if (!memFile) fail(1, USAGE);
 
 let memory;
+let secrets = [];
 try {
   const raw = readTextNoFollow(path.resolve(memFile));
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -75,11 +78,12 @@ try {
   if (/!![a-zA-Z]+\/?[a-zA-Z]*/.test(m[1])) throw new Error("custom YAML tag");
   memory = yaml.load(m[1], { schema: yaml.FAILSAFE_SCHEMA });
   if (!memory || typeof memory !== "object" || Array.isArray(memory)) throw new Error("frontmatter is not a mapping");
+  secrets = legacySecrets(memory, raw);
 } catch (e) {
   if (e instanceof UnsafePathError) fail(6, `unsafe path: ${e.message}`);
-  // Never echo a YAML error's source snippet: it can quote a saved secret.
+  // Never echo a YAML error's text or source snippet: either can quote a saved secret.
   const where = e.mark && Number.isInteger(e.mark.line) ? ` at line ${e.mark.line + 1}` : "";
-  fail(5, "malformed memory file: " + (e.reason || (e.mark ? "invalid YAML" : e.code || e.message)) + where);
+  fail(5, "malformed memory file: " + (e.mark || e.name === "YAMLException" ? "invalid YAML" : e.code || e.message) + where);
 }
 
 let features = null;
@@ -150,8 +154,8 @@ function renderItem(itemKey, sectionTitle, naMsg) {
   let body;
   if (item.status === "na" && naMsg) {
     body = naMsg;
-  } else if (item.status === "confirmed" && value && looksSecret(value)) {
-    body = "[TODO: this saved answer looks like it holds a password or secret, so it was left out. Rewrite it without sign-in details.]";
+  } else if (item.status === "confirmed" && value && (looksSecret(value) || holdsLegacySecret(value, secrets))) {
+    body = "[TODO: this saved answer looks like it holds a sign-in or secret, so it was left out. Rewrite it without sign-in details.]";
   } else if (item.status === "confirmed" && value) {
     body = value;
   } else {
